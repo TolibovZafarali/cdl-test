@@ -1,5 +1,11 @@
-const CACHE = 'cdl-document-practice-v29';
-const FILES = ['./', './index.html', './styles.css', './app.js', './engine.js', './storage.js', './keywords.js', './manifest.webmanifest', './data/index.js', './data/wording-groups.js', './data/interface-uz.js', './data/keywords.js', './data/questions.js', './data/general-knowledge.js', './data/combination-vehicles.js', './assets/icon.svg', './source/air-brakes.docx', './source/general-knowledge.docx', './source/combination-vehicles.docx'];
+const CACHE = 'cdl-document-practice-v30';
+const FILES = [
+  './', './index.html', './styles.css', './app.js', './engine.js', './storage.js', './keywords.js',
+  './manifest.webmanifest', './data/index.js', './data/wording-groups.js', './data/interface-uz.js',
+  './data/keywords.js', './data/questions.js', './data/general-knowledge.js', './data/combination-vehicles.js',
+  './assets/icon.svg', './source/air-brakes.docx', './source/general-knowledge.docx', './source/combination-vehicles.docx',
+  './pti.html', './pti.js', './pti.css', './data/pre-trip-inspection.js', './source/pti.pdf',
+];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)).then(() => self.skipWaiting()));
 });
@@ -15,7 +21,7 @@ self.addEventListener('fetch', event => {
   const known = FILES.some(file => new URL(file, base).href === url.href);
   if (!known) return;
   event.respondWith(fetch(event.request).then(response => {
-    if (response.ok) { const copy = response.clone(); event.waitUntil(caches.open(CACHE).then(cache => cache.put(url.href, copy))); }
+    if (response.ok && response.status !== 206) { const copy = response.clone(); event.waitUntil(caches.open(CACHE).then(cache => cache.put(url.href, copy))); }
     return response;
   }).catch(async () => await caches.match(url.href) || Response.error()));
 });

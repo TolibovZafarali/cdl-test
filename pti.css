@@ -1,0 +1,92 @@
+#skills-main { max-width: 900px; padding-top: 26px; }
+#skills-main .back-link { width: fit-content; }
+#skills-main .guide-subtitle {
+  font: 20px/1.4 var(--serif);
+  color: var(--green);
+  margin: -9px 0 20px;
+}
+.practice-banner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px 38px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 26px;
+  border: 1px solid #c3d2c6;
+  border-radius: 7px;
+  background: var(--green-light);
+  margin-bottom: 40px;
+}
+.practice-banner h2 { margin: 0 0 14px; font-size: 20px; font-weight: 500; }
+.practice-banner > div { flex: 1 1 220px; }
+.progress-caption { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 13px; color: var(--muted); }
+.progress-caption strong, .index-count { font-variant-numeric: tabular-nums; color: var(--green); }
+#skills-main progress { margin: 9px 0 0; height: 5px; background: #d7ded4; }
+#skills-main progress::-webkit-progress-bar { background: #d7ded4; }
+.guide-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 13px 20px;
+  min-height: 46px;
+  background: var(--green);
+  border-radius: 6px;
+  color: white;
+  text-decoration: none;
+  font-size: 14px;
+}
+.guide-primary:hover { background: #193d32; }
+.guide-index, .checkpoints { list-style: none; margin: 0; padding: 0; }
+.guide-index { border-top: 1px solid var(--line); }
+.guide-index li { border-bottom: 1px solid var(--line); }
+.guide-index a {
+  display: grid;
+  grid-template-columns: 30px 1fr auto;
+  align-items: baseline;
+  gap: 12px;
+  padding: 18px 8px;
+  text-decoration: none;
+}
+.guide-index a:hover { background: var(--green-light); }
+.guide-number, .index-count { font: 12px/1.5 ui-monospace, monospace; }
+.guide-number { color: var(--muted); }
+.guide-index strong { font-size: 16px; line-height: 1.5; font-weight: 500; }
+.guide-index small, .checkpoint h2 small { display: block; color: var(--muted); margin-top: 5px; font-size: 13px; line-height: 1.4; font-weight: normal; }
+.guide-resources { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-top: 24px; font-size: 13px; }
+.practice-tools { display: flex; flex-wrap: wrap; gap: 18px 40px; align-items: center; justify-content: space-between; }
+#section-progress { flex: 1 1 160px; }
+.recall-option, .practice-check { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; cursor: pointer; }
+#guide input { width: 17px; height: 17px; accent-color: var(--green); }
+.practice-hint { margin: 12px 0 22px; color: var(--muted); font-size: 13px; }
+.checkpoints { display: grid; gap: 14px; }
+.checkpoint { padding: 20px 24px 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--white); }
+.checkpoint:has(.practice-check input:checked) { border-color: #9bb5a4; }
+.checkpoint h2 { font-size: 19px; font-weight: 550; margin: 0 0 8px; }
+.script > summary, .pronunciation > summary { font-size: 13px; color: var(--green); padding: 10px 0; }
+.script-body { border-left: 2px solid #c5d5c4; padding-left: 16px; margin: 5px 0 12px; }
+.script-body p { margin: 0 0 6px; max-width: 70ch; }
+.script-body .translation, .pronunciation p { color: #505d55; font-size: 14px; }
+.practice-check { color: var(--green); }
+.practice-check input { margin: 0; }
+.section-nav { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin: 26px 0; font-size: 13px; }
+.source-pages { font-size: 13px; }
+#save-warning { margin-top: 25px; }
+@media (max-width: 600px) {
+  #skills-main { padding-top: 12px; }
+  .practice-banner { padding: 20px; }
+  .practice-banner .guide-primary { width: 100%; }
+  .guide-index a { grid-template-columns: 20px 1fr auto; gap: 10px; padding-inline: 0; }
+  .checkpoint { padding: 18px 16px 6px; }
+  .script-body { padding-left: 12px; }
+  .practice-tools { gap: 6px 20px; }
+  .section-nav .guide-primary { padding-inline: 12px; gap: 8px; }
+}
+.pressure-note {
+  margin: 0 0 22px;
+  padding: 4px 0 4px 15px;
+  border-left: 2px solid #8ba48d;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.pressure-note p { margin: 5px 0; }

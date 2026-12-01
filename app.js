@@ -114,9 +114,14 @@ function resumeCard(active, isRetry = false) {
   return `<section class="resume" aria-label="Тугалланмаган тест"><div><p class="eyebrow">Қолган жойингиздан давом этинг</p><h2>${escape(isRetry ? sessionLabel(active) : subjectFor(active)?.title)}</h2><p>${active.ids.length} та саволдан ${scoreSession(active, QUESTION_MAP).answered + (active.unknownIds?.length || 0)} таси кўриб чиқилган</p></div><button class="primary" data-action="${isRetry ? 'resume-retry' : 'resume'}">Давом этиш ${arrow}</button></section>`;
 }
 function home() {
-  return `<div class="page-heading"><p class="eyebrow">Назарий имтиҳонга тайёргарлик</p><h1 tabindex="-1">CDL назарий тестлари</h1><p class="intro">Ҳар бир саволни ечинг ва тўғри жавобни эслаб қолинг.</p></div>
+  return `<div class="page-heading"><h1 tabindex="-1">CDL имтиҳонига тайёргарлик</h1><p class="intro">Машқ қилиш учун бўлимни танланг.</p></div>
     ${resumeCard(retry, true)}${resumeCard(state.active)}
-    <section class="subject-list" aria-label="Мавзуни танланг">${SUBJECTS.map((subject, index) => `<button class="subject-row" data-action="subject" data-id="${subject.id}"><span class="subject-number" aria-hidden="true">0${index + 1}</span><span class="subject-copy"><span class="subject-title">${subject.title}</span><span class="subject-description">${subject.description}</span></span><span class="subject-count">${subject.count} та савол</span><span class="subject-arrow" aria-hidden="true">↗</span></button>`).join('')}</section>
+    <section class="library-skills" aria-labelledby="skills-heading">
+      <h2 class="library-heading" id="skills-heading">Амалий имтиҳон</h2>
+      <a class="skills-entry" href="./pti.html"><span class="subject-copy"><strong class="subject-title">Сафар олдидан кўрик <span lang="en">(PTI)</span></strong><span class="subject-description">Тягач ва тиркамани текшириш тартибини машқ қилинг ва ҳар бир ҳаракатни инглизча тушунтиринг.</span></span><span class="subject-arrow" aria-hidden="true">→</span></a>
+    </section>
+    <h2 class="library-heading" id="permit-heading">Рухсатнома учун назарий тестлар</h2>
+    <section class="subject-list" aria-labelledby="permit-heading">${SUBJECTS.map((subject, index) => `<button class="subject-row" data-action="subject" data-id="${subject.id}"><span class="subject-number" aria-hidden="true">0${index + 1}</span><span class="subject-copy"><span class="subject-title">${subject.title}</span><span class="subject-description">${subject.description}</span></span><span class="subject-count">${subject.count} та савол</span><span class="subject-arrow" aria-hidden="true">↗</span></button>`).join('')}</section>
     <p class="library-note">Натижалар шу қурилмада сақланади.</p>${recentResults()}`;
 }
 function modeOption(value, title, description) {
@@ -272,7 +277,7 @@ function render() {
   const test = testSession();
   if ((view === 'test' || view === 'retry') && !test) view = 'home';
   const subject = view === 'subject' ? SUBJECT_MAP[subjectId] : test ? subjectFor(test) : view === 'result' ? subjectFor(resultFor(resultId) || {}) : null;
-  app.innerHTML = `<header class="header"><a class="site-title" href="#home" data-action="home"><span class="wordmark">CDL</span><span>Машқ</span></a>${test ? '<button class="text-button" data-action="exit">Сақлаш ва чиқиш</button>' : '<span class="header-location">Миссури</span>'}</header><main id="main" class="${test ? 'test-main' : view === 'result' ? 'result-main' : ''}" tabindex="-1"><p id="storage-warning" class="storage-warning" role="status" ${(saveFailed || retrySaveFailed) ? '' : 'hidden'}>Натижаларни сақлаб бўлмади. Тестни тугатгунча бу саҳифани ёпманг.</p>${test ? testScreen(test) : view === 'result' ? resultScreen() : view === 'subject' ? subjectScreen() : home()}</main><footer class="footer"><span>Миссури CDL машқлари</span>${subject ? `<a href="${subject.sourceUrl}" download>Асл ҳужжат</a>` : '<span>Ўтиш учун 80% тўғри жавоб</span>'}</footer>`;
+  app.innerHTML = `<header class="header"><a class="site-title" href="#home" data-action="home"><span class="wordmark">CDL</span><span>Машқ</span></a>${test ? '<button class="text-button" data-action="exit">Сақлаш ва чиқиш</button>' : '<span class="header-location">Миссури</span>'}</header><main id="main" class="${test ? 'test-main' : view === 'result' ? 'result-main' : ''}" tabindex="-1"><p id="storage-warning" class="storage-warning" role="status" ${(saveFailed || retrySaveFailed) ? '' : 'hidden'}>Натижаларни сақлаб бўлмади. Тестни тугатгунча бу саҳифани ёпманг.</p>${test ? testScreen(test) : view === 'result' ? resultScreen() : view === 'subject' ? subjectScreen() : home()}</main><footer class="footer"><span>Миссури CDL машқлари</span>${subject ? `<a href="${subject.sourceUrl}" download>Асл ҳужжат</a>` : ''}</footer>`;
   document.title = `${subject?.title || 'Миссури'} — CDL машқлари`;
 }
 function start(setOptions = {}) {

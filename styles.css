@@ -74,3 +74,24 @@ mark.memory-keyword{background:#f6df86;color:#342b12;border-radius:3px;font-weig
 @media(max-width:700px){.wording-cards{grid-template-columns:1fr}.wording-card{padding:16px}}
 .result-actions a.primary{display:inline-flex;align-items:center;justify-content:center;gap:16px;min-height:48px;padding:13px 22px;border:1px solid var(--green);border-radius:6px;font-size:14px;font-weight:500;line-height:1.4;text-decoration:none}
 @media(max-width:700px){.test-actions:has(.question-tools){flex-wrap:wrap}.test-actions:has(.question-tools)>.primary{margin-left:auto}.question-tools{gap:8px 16px}.question-count{flex-wrap:wrap;gap:8px}.result-actions a.primary{font-size:13px;padding:12px 16px}}
+
+.library-heading {
+  margin: 0 0 16px;
+  font-size: 17px;
+  font-weight: 600;
+}
+.library-skills { margin-bottom: 40px; }
+.skills-entry {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24px;
+  border: 1px solid #c3d2c6;
+  border-radius: 7px;
+  background: var(--green-light);
+  color: var(--green);
+  text-decoration: none;
+}
+.skills-entry:hover { background: #e3ebe1; }
+.skills-entry .subject-description { color: #4d6056; }

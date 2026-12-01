@@ -1,6 +1,6 @@
 # CDL practice
 
-A simple Missouri CDL study app with General Knowledge, Air Brakes, and Combination Vehicles questions from the supplied Word documents. The interface uses warm white surfaces, dark green accents, clear typography, and a straightforward flow from subject selection to practice and answer review.
+A Missouri CDL study app for permit knowledge tests and the practical pre-trip vehicle inspection. The permit subjects are General Knowledge, Air Brakes, and Combination Vehicles. The interface uses warm white surfaces, dark green accents, clear typography, and a straightforward flow from subject selection to practice and answer review.
 
 Live application: [cdl-test-virid.vercel.app](https://cdl-test-virid.vercel.app/).
 
@@ -31,6 +31,12 @@ The Vercel project is `cdl-test` in `zafaralis-projects-aa838686`. `vercel.json`
 ```sh
 npx vercel deploy --prod --scope zafaralis-projects-aa838686
 ```
+
+## Skills test — pre-trip inspection
+
+Open **Амалий имтиҳон → Сафар олдидан кўрик (PTI)** on the home screen. The walkthrough follows the supplied tractor-trailer handout in 13 sections with 49 checkpoints. Each checkpoint has an English rehearsal script, a Cyrillic pronunciation guide and an Uzbek Cyrillic translation. **Ёддан айтиб кўриш** hides the scripts until the learner opens them. **Машқ қилдим** records which checks the learner has practiced. The guide saves this checklist independently of permit attempts and links to the original English (pages 1–2), pronunciation (3–4) and Uzbek (5–6) sheets. The guide and its source PDF are cached for offline use.
+
+Air-brake rehearsal uses the actual gauge readings for the vehicle. The handout gives inconsistent examples of low-air warning and protection-valve pressures. The guide uses the Missouri manual references already documented in the air-brake audit and calls out equipment-specific limits. [Air-brake audit](research/document-answer-audit.md)
 
 ## Question sets
 

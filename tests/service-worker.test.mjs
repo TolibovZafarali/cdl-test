@@ -138,9 +138,32 @@ test('all three Word sources, question banks, and interface translations remain 
   }
 });
 
+test('the skills guide, study sections and original PDF are available offline under a deployment subdirectory', async () => {
+  const base = 'https://example.test/training/';
+  const files = ['pti.html', 'pti.js', 'pti.css', 'data/pre-trip-inspection.js', 'source/pti.pdf'];
+  const cached = new Map(files.map(path => [base + path, new Response(path)]));
+  const worker = workerHarness({ workerUrl: base + 'sw.js', cached });
+  for (const path of files) {
+    const result = await worker.dispatch(base + path + '#page=2');
+    assert.equal(result.intercepted, true, path);
+    assert.equal(await result.response.text(), path);
+  }
+});
+
+test('a PDF viewer can fetch a byte range without replacing the full offline document', async () => {
+  const url = 'https://example.test/source/pti.pdf';
+  const cached = new Map([[url, new Response('Full PDF')]]);
+  const worker = workerHarness({ cached, onlineResponse: new Response('PDF', { status: 206 }) });
+  const { response } = await worker.dispatch(url);
+  assert.equal(response.status, 206);
+  assert.equal(await response.text(), 'PDF');
+  assert.deepEqual(worker.writes, []);
+  assert.equal(await cached.get(url).text(), 'Full PDF');
+});
+
 test('activation removes obsolete application caches while preserving the current and unrelated caches', async () => {
-  const old = ['missouri-cdl-v1', 'cdl-pdf-practice-v2', 'cdl-document-practice-v3', 'cdl-document-practice-v4', 'cdl-document-practice-v5', 'cdl-document-practice-v6', 'cdl-document-practice-v7', 'cdl-document-practice-v8', 'cdl-document-practice-v9', 'cdl-document-practice-v10', 'cdl-document-practice-v11', 'cdl-document-practice-v12', 'cdl-document-practice-v13', 'cdl-document-practice-v14', 'cdl-document-practice-v15', 'cdl-document-practice-v16', 'cdl-document-practice-v17', 'cdl-document-practice-v18', 'cdl-document-practice-v19', 'cdl-document-practice-v20', 'cdl-document-practice-v21', 'cdl-document-practice-v22', 'cdl-document-practice-v23', 'cdl-document-practice-v24', 'cdl-document-practice-v25', 'cdl-document-practice-v26', 'cdl-document-practice-v27', 'cdl-document-practice-v28'];
-  const keep = ['cdl-document-practice-v29', 'unrelated-site-cache'];
+  const old = ['missouri-cdl-v1', 'cdl-pdf-practice-v2', ...Array.from({ length: 27 }, (_, index) => `cdl-document-practice-v${index + 3}`)];
+  const keep = ['cdl-document-practice-v30', 'unrelated-site-cache'];
   const worker = workerHarness({ cacheNames: [...old, ...keep] });
   await worker.activate();
   assert.deepEqual(worker.deleted, old);
