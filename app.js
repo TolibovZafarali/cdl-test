@@ -118,7 +118,7 @@ function home() {
     ${resumeCard(retry, true)}${resumeCard(state.active)}
     <section class="library-skills" aria-labelledby="skills-heading">
       <h2 class="library-heading" id="skills-heading">Амалий имтиҳон</h2>
-      <a class="skills-entry" href="./pti.html"><span class="subject-copy"><strong class="subject-title">Сафар олдидан кўрик <span lang="en">(PTI)</span></strong><span class="subject-description">Тягач ва тиркамани текшириш тартибини машқ қилинг ва ҳар бир ҳаракатни инглизча тушунтиринг.</span></span><span class="subject-arrow" aria-hidden="true">→</span></a>
+      <a class="skills-entry" href="./pti.html"><span class="subject-copy"><strong class="subject-title">Сафар олдидан кўрик <span lang="en">(PTI)</span></strong><span class="subject-description">Кўрикни босқичма-босқич ўрганинг. Инглизча ибораларни кириллча талаффузи билан машқ қилинг.</span></span><span class="subject-arrow" aria-hidden="true">→</span></a>
     </section>
     <h2 class="library-heading" id="permit-heading">Рухсатнома учун назарий тестлар</h2>
     <section class="subject-list" aria-labelledby="permit-heading">${SUBJECTS.map((subject, index) => `<button class="subject-row" data-action="subject" data-id="${subject.id}"><span class="subject-number" aria-hidden="true">0${index + 1}</span><span class="subject-copy"><span class="subject-title">${subject.title}</span><span class="subject-description">${subject.description}</span></span><span class="subject-count">${subject.count} та савол</span><span class="subject-arrow" aria-hidden="true">↗</span></button>`).join('')}</section>

@@ -1,161 +1,246 @@
 import { INSPECTION_SECTIONS as sections } from './data/pre-trip-inspection.js';
 import { escapeText as escape } from './keywords.js';
+import { createProgress } from './pti-progress.js';
 
-const itemIds = sections.flatMap(section => section.items.map(item => item.id));
+const cards = sections.flatMap(section => section.items.map((item, index) => ({ section, item, index })));
+const byId = new Map(cards.map(card => [card.item.id, card]));
 const guide = document.querySelector('#guide');
-const progressPrefix = 'cdl-pti-practiced-v1/';
-const recallKey = 'cdl-pti-recall';
-let practiced = new Set();
-let recall = false;
+let storage;
+try { storage = window.localStorage; } catch { /* Keep practice available in this tab. */ }
+const progress = createProgress(sections, storage);
+const baseTitle = 'Сафар олдидан кўрик';
+const number = index => String(index + 1).padStart(2, '0');
+const learnUrl = (card, mode = 'learn') => `#${mode}/${card.section.id}/${card.item.id}`;
+const reviewUrl = card => '#review/' + card.item.id;
+const resumedCard = () => byId.get(progress.getPosition());
+let route;
+let phase;
 
-function readProgress() {
-  return new Set(itemIds.filter(id => localStorage.getItem(progressPrefix + id) === 'true'));
+function firstIn(section) {
+  const item = section.items.find(item => progress.get(item.id) !== 'known') || section.items[0];
+  return byId.get(item.id);
 }
 
-try { practiced = readProgress(); } catch { /* Older or unavailable browser storage. */ }
-try { recall = localStorage.getItem(recallKey) === 'true'; } catch { /* Use study mode. */ }
+function resolveRoute() {
+  const [mode, sectionId, itemId] = location.hash.slice(1).split('/');
+  const section = sections.find(entry => entry.id === sectionId);
+  const card = byId.get(itemId);
+  if (['overview', 'review-end'].includes(mode)) return { mode };
+  if (mode === 'finish' && section) return { mode, section, reciting: itemId === 'recite' };
+  if (mode === 'review') {
+    const target = byId.get(sectionId);
+    if (target && progress.get(target.item.id) === 'again') return { mode, card: target };
+    const first = cards.find(card => progress.get(card.item.id) === 'again');
+    return first ? { mode, card: first } : { mode: 'review-end' };
+  }
+  if (['recite', 'learn'].includes(mode) && section) {
+    return { mode, card: card?.section === section ? card : firstIn(section) };
+  }
+  const legacySection = sections.find(section => section.id === mode);
+  return { mode: 'learn', card: legacySection ? firstIn(legacySection) : resumedCard() };
+}
 
-function save(key, value) {
-  try {
-    if (value) localStorage.setItem(key, 'true');
-    else localStorage.removeItem(key);
-  } catch {
-    document.querySelector('#save-warning').hidden = false;
+function openRoute(focus = true) {
+  route = resolveRoute();
+  phase = ['review', 'recite'].includes(route.mode) ? 'recall' : 'study';
+  if (route.mode === 'finish') {
+    const nextSection = sections[sections.indexOf(route.section) + 1];
+    if (nextSection) progress.setPosition(nextSection.items[0].id);
+  }
+  if (route.card) {
+    const url = route.mode === 'review' ? reviewUrl(route.card) : learnUrl(route.card, route.mode);
+    if (location.hash !== url) history.replaceState(null, '', url);
+    if (route.mode !== 'review') progress.setPosition(route.card.item.id);
+  }
+  render();
+  if (focus) {
+    window.scrollTo(0, 0);
+    guide.querySelector('h1').focus({ preventScroll: true });
   }
 }
 
-function currentSection() {
-  return sections.find(section => location.hash === '#' + section.id);
+function progressBar(count, total) {
+  return `<progress aria-label="Ёдда қолган иборалар" value="${count}" max="${total}"></progress>`;
 }
 
-function practicedIn(section) {
-  return section.items.filter(item => practiced.has(item.id)).length;
+function lessonList(statuses, current) {
+  return `<ol class="lesson-list">${sections.map((section, index) => {
+    const known = section.items.filter(item => statuses.get(item.id) === 'known').length;
+    const complete = known === section.items.length;
+    return `<li><a href="${learnUrl(firstIn(section))}" ${current === section ? 'aria-current="step"' : ''}>
+      <span class="lesson-num" aria-hidden="true">${complete ? '✓' : number(index)}</span>
+      <span>${escape(section.titleUz)}</span><small aria-label="${section.items.length} та иборадан ${known} таси ёдда">${known}/${section.items.length}</small></a></li>`;
+  }).join('')}</ol>`;
 }
 
-function progress(count, total) {
-  return `<span class="progress-caption">Машқ қилинди <strong>${count} / ${total}</strong></span>
-    <progress aria-label="Машқ қилинган бандлар" value="${count}" max="${total}"></progress>`;
+function reviewLink(again) {
+  return again.length ? `<a class="review-link" href="${reviewUrl(again[0])}">Қийин ибораларни такрорлаш <strong>${again.length}</strong></a>` : '';
 }
 
-function overview() {
-  const next = sections.find(section => practicedIn(section) < section.items.length);
-  const complete = !next;
-  return `<a class="back-link" href="./#home">← Барча мавзулар</a>
-    <div class="subject-heading"><p class="eyebrow">CDL · Амалий имтиҳон</p><h1 tabindex="-1">Сафар олдидан кўрик</h1>
-    <p class="guide-subtitle" lang="en">Pre-trip inspection (PTI)</p>
-    <p class="intro">Тягач ва тиркамани кўрикдан ўтказишни машқ қилинг. Ҳар бир қисмни кўрсатинг, нимани текшираётганингизни инглизча айтинг ва амалда машқ қилгач, белгилаб қўйинг.</p></div>
-    <div class="practice-banner">
-      <div><h2>${complete ? 'Барча бандлар машқ қилинди' : 'Кўрик бўйича машқ'}</h2>${progress(practiced.size, itemIds.length)}</div>
-      <a class="guide-primary" href="#${(next || sections[0]).id}">${complete ? 'Бандларни кўриб чиқиш' : practiced.size ? 'Давом этиш' : 'Машқни бошлаш'} <span aria-hidden="true">→</span></a>
+function pathPanel(statuses, again, current) {
+  const known = [...statuses.values()].filter(status => status === 'known').length;
+  return `<nav class="path-panel" aria-label="Кўрик бўлимлари">
+    <h2>Кўрик режаси</h2>
+    <p class="count-line">Ёдда қолди <strong>${known} / ${cards.length}</strong></p>
+    ${progressBar(known, cards.length)}
+    ${reviewLink(again)}${lessonList(statuses, current)}</nav>`;
+}
+
+function nextUrl(card, mode, again) {
+  if (mode === 'review') {
+    const index = again.findIndex(entry => entry === card);
+    return index !== -1 && again[index + 1] ? reviewUrl(again[index + 1]) : '#review-end';
+  }
+  const next = card.section.items[card.index + 1];
+  return next ? learnUrl(byId.get(next.id), mode) : '#finish/' + card.section.id + (mode === 'recite' ? '/recite' : '');
+}
+
+function language(label, text, lang, css) {
+  return `<div class="language-block ${css}"><dt>${label}</dt><dd lang="${lang}">${escape(text)}</dd></div>`;
+}
+
+function actionButtons() {
+  if (phase === 'study') return '<button class="cta" data-action="recall">Ёддан айтиб кўриш <span aria-hidden="true">→</span></button>';
+  if (phase === 'recall') return '<button class="cta" data-action="reveal">Жавобни очиш</button>';
+  return '<button class="again-button" data-rating="again">Яна машқ қиламан</button><button class="cta" data-rating="known">Ёдда қолди <span aria-hidden="true">✓</span></button>';
+}
+
+function sourcePanel(section) {
+  // The instrument photo and labeled trailer diagram accompany these parts of the handout.
+  let figure;
+  if (['air-brake-system', 'cab-controls'].includes(section.id)) {
+    figure = { file: 'pti-dashboard.jpg', label: 'Асбоблар панели', alt: 'Асбоблар панелидаги катта ва кичик ўлчов асбоблари' };
+  } else if (['cab-and-frames', 'coupling-connections', 'trailer-exterior'].includes(section.id)) {
+    figure = { file: 'pti-trailer.jpg', label: 'Тягач ва тиркама қисмлари', alt: 'Тиркама рамаси, таянч оёқлари, дастаси, нур қайтаргичлар ва чироқлар ён томондан кўрсатилган' };
+  }
+  const links = ['Инглизча', 'Талаффуз', 'Ўзбекча'].map((label, i) => {
+    const page = section.page + i * 2;
+    return `<a href="./source/pti.pdf#page=${page}" target="_blank" rel="noopener">${label} · ${page}-бет</a>`;
+  });
+  return `<details class="source-links"><summary>${figure ? figure.label + ' · расм ва манба' : 'PTI.pdf · Манба саҳифалари'}</summary>
+    ${figure ? `<a class="source-figure" href="./assets/${figure.file}" target="_blank" rel="noopener" aria-label="${figure.label} расмини катта кўриш"><img src="./assets/${figure.file}" alt="${figure.alt}" loading="lazy"></a>` : ''}
+    <p>${links.join('')}</p></details>`;
+}
+
+function cardView(card, again) {
+  const { section, item, index } = card;
+  const inReview = route.mode === 'review';
+  const position = inReview ? again.indexOf(card) + 1 : index + 1;
+  const total = inReview ? again.length : section.items.length;
+  const previous = inReview ? again[position - 2] : byId.get(section.items[index - 1]?.id);
+  const selectItems = inReview ? again.map(c => c.item) : section.items;
+  const heading = inReview ? 'Қийин ибораларни такрорлаш' : section.titleUz;
+  return `<article class="workbook">
+    <header class="lesson-head">
+      <div class="lesson-meta"><a href="#overview">Кўрик режаси</a><span aria-hidden="true">/</span>
+        <span>${inReview ? 'Такрорлаш' : (sections.indexOf(section) + 1) + '-бўлим'}</span></div>
+      <h1 tabindex="-1">${escape(heading)}</h1>
+    </header>
+    <div class="card-toolbar"><label class="jump-label">Ибора
+      <select id="jump" aria-label="Иборани танланг">${selectItems.map((option, i) =>
+        `<option value="${option.id}" ${option === item ? 'selected' : ''}>${i + 1}. ${escape(option.labelUz)}</option>`).join('')}</select></label>
+      <span class="page-counter">${position} / ${total}</span></div>
+    <div class="card-sheet" data-phase="${phase}">
+      <div class="card-stage">${phase === 'study' ? 'Овоз чиқариб ўқинг' : phase === 'recall' ? 'Инглизча ёддан айтинг' : 'Жавобингиз билан солиштиринг'}</div>
+      <dl class="phrases">
+      ${phase !== 'recall' ? language('Инглизча', item.en, 'en', 'phrase-en') + language('Кириллча талаффузи', item.pron, 'en-Cyrl', 'phrase-pron') : ''}
+      ${language('Ўзбекча маъноси', item.uz, 'uz-Cyrl', 'phrase-uz')}
+      </dl><div class="card-actions">${actionButtons()}</div>
     </div>
-    <h2 class="library-heading">Кўрик бўлимлари</h2>
-    <ol class="guide-index">${sections.map((section, index) => {
-      const count = practicedIn(section);
-      return `<li><a href="#${section.id}"><span class="guide-number" aria-hidden="true">${String(index + 1).padStart(2, '0')}</span>
-        <span><strong>${escape(section.titleUz)}</strong><small lang="en">${escape(section.titleEn)}</small></span>
-        <span class="index-count" aria-label="Машқ қилинди ${count} / ${section.items.length}">${count === section.items.length ? '✓ ' : ''}${count} / ${section.items.length}</span></a></li>`;
-    }).join('')}</ol>
-    <div class="guide-resources"><a href="./source/pti.pdf" target="_blank" rel="noopener">Асл қўлланмани очиш (PDF)</a>
-      ${practiced.size ? '<button class="text-button" id="reset-practice">Белгиларни тозалаш</button>' : ''}</div>`;
-}
-
-function checkpoint(item) {
-  return `<li class="checkpoint">
-    <h2><span lang="en">${escape(item.labelEn)}</span><small>${escape(item.labelUz)}</small></h2>
-    <details class="script" ${recall ? '' : 'open'}>
-      <summary>Намунавий жавоб</summary>
-      <div class="script-body"><p lang="en">${escape(item.en)}</p><p class="translation">${escape(item.uz)}</p>
-        <details class="pronunciation"><summary>Инглизча талаффузи</summary><p lang="en-Cyrl">${escape(item.pron)}</p></details>
-      </div>
-    </details>
-    <label class="practice-check"><input type="checkbox" value="${item.id}" ${practiced.has(item.id) ? 'checked' : ''}>
-      <span>Машқ қилдим<span class="sr-only"> — ${escape(item.labelUz)}</span></span></label>
-  </li>`;
-}
-
-function sectionView(section) {
-  const idx = sections.indexOf(section);
-  const previous = sections[idx - 1];
-  const next = sections[idx + 1];
-  return `<a class="back-link" href="#overview">← Кўрик бўлимлари</a>
-    <div class="subject-heading"><p class="eyebrow">Амалий имтиҳон · PTI · ${idx + 1} / ${sections.length}</p>
-    <h1 tabindex="-1">${escape(section.titleUz)}</h1><p class="guide-subtitle" lang="en">${escape(section.titleEn)}</p></div>
-    <div class="practice-tools"><div id="section-progress">${progress(practicedIn(section), section.items.length)}</div>
-      <label class="recall-option"><input type="checkbox" id="recall" ${recall ? 'checked' : ''}> Ёддан айтиб кўриш</label></div>
-    <p class="practice-hint">${recall ? 'Аввал ўзингиз айтиб кўринг. Сўнг намунавий жавобни очиб, солиштиринг.' : 'Ҳар бир бандни овоз чиқариб айтинг. Талаффузни кўриш учун жавоб остидаги тугмани босинг.'}</p>
-    ${section.id === 'air-brake-system' ? `<aside class="pressure-note"><strong>Босимни қандай айтиш керак?</strong>
-      <p>PDF даги айрим мисоллар ундаги босим чегараларига мос келмайди. Машинада иккала манометрни кузатинг ва ҳақиқий кўрсаткични айтинг. Масалан, <span lang="en">“My low-air warning came on at ___ psi.”</span> Текширувда шу транспорт учун ишлаб чиқарувчи белгилаган меъёрларга амал қилинг.</p>
-      <a href="https://dor.mo.gov/forms/CDL%20Manual.pdf#page=75" target="_blank" rel="noopener">Миссури CDL қўлланмаси · Ҳаво тормозлари</a></aside>` : ''}
-    <ol class="checkpoints">${section.items.map(checkpoint).join('')}</ol>
-    <nav class="section-nav" aria-label="Бўлимлар бўйлаб ўтиш">
-      <a href="${previous ? '#' + previous.id : '#overview'}">← ${previous ? 'Олдинги бўлим' : 'Барча бўлимлар'}</a>
-      <a class="guide-primary" href="${next ? '#' + next.id : '#overview'}">${next ? 'Кейинги бўлим' : 'Кўрик якуни'} <span aria-hidden="true">→</span></a>
+    <nav class="turn-page" aria-label="Иборалар бўйлаб ўтиш">
+      ${previous ? `<a href="${inReview ? reviewUrl(previous) : learnUrl(previous, route.mode)}">← Олдинги</a>` : '<span></span>'}
+      <a href="${nextUrl(card, route.mode, again)}">${position === total ? 'Якун' : 'Кейинги'} →</a>
     </nav>
-    <details class="source-details"><summary>Манба саҳифалари</summary><div>
-      <p>Машқлар PTI.pdf асосида тузилган. Текширувда ўз транспортингизда кўрган ҳолат ва ўлчаган қийматни айтинг.</p>
-      <ul class="source-pages">${['Инглизча матн', 'Кириллча талаффуз', 'Ўзбекча таржима'].map((label, index) => {
-        const page = section.page + index * 2;
-        return `<li><a href="./source/pti.pdf#page=${page}" target="_blank" rel="noopener">${label} · ${page}-саҳифа</a></li>`;
-      }).join('')}</ul>
-    </div></details>`;
+    ${sourcePanel(section)}
+  </article>`;
 }
 
-const title = 'Сафар олдидан кўрик (PTI) · Миссури CDL';
+function overview(statuses, again) {
+  const known = [...statuses.values()].filter(v => v === 'known').length;
+  const resume = resumedCard();
+  return `<div class="overview"><header class="lesson-head"><p class="lesson-meta">CDL · Амалий имтиҳон</p>
+    <h1 tabindex="-1">${baseTitle}</h1><p class="intro">${sections.length} та бўлим · ${cards.length} та ибора</p></header>
+    <div class="overview-resume"><div><p class="count-line">Ёдда қолди <strong>${known} / ${cards.length}</strong></p>
+      ${progressBar(known, cards.length)}</div><a class="cta" href="${learnUrl(resume)}">Машққа ўтиш →</a></div>
+    <p class="oral-run"><a href="${learnUrl(cards[0], 'recite')}">Бутун кўрикни ёддан айтиш →</a></p>
+    ${reviewLink(again)}${lessonList(statuses)}
+    ${known || again.length || resume !== cards[0] ? '<button class="reset-link" data-action="reset">Бошидан бошлаш</button>' : ''}</div>`;
+}
+
+function finishView(statuses, again) {
+  const section = route.section;
+  const reviewing = route.mode === 'review-end';
+  const nextSection = section && sections[sections.indexOf(section) + 1];
+  const set = section ? section.items : cards.map(c => c.item);
+  const known = set.filter(item => statuses.get(item.id) === 'known').length;
+  const heading = reviewing ? 'Такрорлаш якуни' : section.titleUz;
+  return `<article class="workbook"><header class="lesson-head"><div class="lesson-meta"><a href="#overview">Кўрик режаси</a><span>/</span><span>Якун</span></div>
+    <h1 tabindex="-1">${escape(heading)}</h1></header>
+    <div class="summary-sheet"><h2>${reviewing ? (again.length ? 'Яна такрорланадиган иборалар' : 'Қийин иборалар қолмади') : 'Бўлим якуни'}</h2>
+    <p class="count-line">${reviewing ? 'Такрорлаш учун қолди' : 'Ёдда қолди'} <strong>${reviewing ? again.length : known + ' / ' + set.length}</strong></p>
+    ${reviewing ? '' : progressBar(known, set.length)}
+    <div class="summary-actions">
+      ${nextSection ? `<a class="cta" href="${route.reciting ? learnUrl(byId.get(nextSection.items[0].id), 'recite') : learnUrl(firstIn(nextSection))}">Кейинги бўлим →</a>` : '<a class="cta" href="#overview">Кўрик режасига қайтиш</a>'}
+      ${section ? `<a class="secondary-link" href="${learnUrl(byId.get(section.items[0].id), 'recite')}">Бўлимни ёддан айтиш</a>` : ''}
+    </div>${reviewLink(again)}</div></article>`;
+}
+
 function render() {
-  const section = currentSection();
-  guide.innerHTML = section ? sectionView(section) : overview();
-  document.title = section ? section.titleUz + ' · ' + title : title;
-}
-
-guide.addEventListener('change', event => {
-  if (event.target.id === 'recall') {
-    recall = event.target.checked;
-    save(recallKey, recall);
-    render();
-    document.querySelector('#recall').focus({ preventScroll: true });
-  } else if (event.target.matches('.practice-check input')) {
-    const id = event.target.value;
-    if (event.target.checked) practiced.add(id);
-    else practiced.delete(id);
-    save(progressPrefix + id, event.target.checked);
-    const section = currentSection();
-    const count = practicedIn(section);
-    document.querySelector('#section-progress').innerHTML = progress(count, section.items.length);
-    document.querySelector('#announcement').textContent = `${section.items.length} та банддан ${count} таси машқ қилинди.`;
+  const statuses = new Map(cards.map(card => [card.item.id, progress.get(card.item.id)]));
+  const again = cards.filter(card => statuses.get(card.item.id) === 'again');
+  if (route.mode === 'review' && !again.includes(route.card)) {
+    openRoute(false);
+    return;
   }
-});
+  if (route.mode === 'overview') {
+    guide.innerHTML = overview(statuses, again);
+  } else {
+    const section = route.card?.section || route.section;
+    const body = route.card ? cardView(route.card, again) : finishView(statuses, again);
+    guide.innerHTML = `<div class="learning-path">${pathPanel(statuses, again, section)}<div class="practice-pane">${body}
+      ${route.card && route.mode !== 'review' && again.length ? `<div class="mobile-review">${reviewLink(again)}</div>` : ''}</div></div>`;
+  }
+  document.title = (route.card?.item.labelUz || baseTitle) + ' · PTI';
+  document.querySelector('#save-warning').hidden = !progress.saveFailed;
+}
 
 guide.addEventListener('click', event => {
-  if (event.target.id === 'reset-practice' && window.confirm('Сафар олди кўригидаги барча машқ белгиларини тозалайсизми?')) {
-    for (const id of practiced) save(progressPrefix + id, false);
-    practiced.clear();
+  const button = event.target.closest('button');
+  if (!button) return;
+  if (button.dataset.action === 'reset') {
+    if (window.confirm('PTI машқларидаги белгиларни тозалаб, биринчи иборадан бошлайсизми?')) {
+      progress.reset();
+      location.hash = learnUrl(cards[0]);
+    }
+  } else if (button.dataset.rating && route.card && phase === 'compare') {
+    const again = cards.filter(card => progress.get(card.item.id) === 'again');
+    const url = nextUrl(route.card, route.mode, again);
+    progress.set(route.card.item.id, button.dataset.rating);
+    document.querySelector('#announcement').textContent = button.dataset.rating === 'known' ? 'Ибора ёдда қолди.' : 'Ибора такрорлаш рўйхатига қўшилди.';
+    location.hash = url;
+  } else if (button.dataset.action === 'recall' || button.dataset.action === 'reveal') {
+    phase = button.dataset.action === 'recall' ? 'recall' : 'compare';
     render();
-    document.querySelector('.guide-primary').focus();
+    const stage = guide.querySelector('.card-stage');
+    stage.setAttribute('tabindex', '-1');
+    stage.focus({ preventScroll: true });
+    stage.scrollIntoView({ block: 'nearest' });
   }
 });
 
+guide.addEventListener('change', event => {
+  if (event.target.id !== 'jump') return;
+  const card = byId.get(event.target.value);
+  if (card) location.hash = route.mode === 'review' ? reviewUrl(card) : learnUrl(card, route.mode);
+});
+
+window.addEventListener('hashchange', () => openRoute());
+window.addEventListener('storage', event => {
+  if (event.key === null || (event.key.startsWith('cdl-pti-') && !event.key.endsWith('/position'))) render();
+});
 document.querySelector('.skip-link').addEventListener('click', event => {
   event.preventDefault();
   document.querySelector('#skills-main').focus();
 });
-window.addEventListener('hashchange', () => {
-  render();
-  window.scrollTo(0, 0);
-  guide.querySelector('h1').focus({ preventScroll: true });
-});
-window.addEventListener('storage', event => {
-  if (event.key === null || event.key === recallKey) {
-    try { recall = localStorage.getItem(recallKey) === 'true'; } catch { return; }
-    if (currentSection()) render();
-  }
-  if (event.key === null || event.key.startsWith(progressPrefix)) {
-    try { practiced = readProgress(); } catch { return; }
-    if (currentSection()) {
-      guide.querySelectorAll('.practice-check input').forEach(input => { input.checked = practiced.has(input.value); });
-      const section = currentSection();
-      document.querySelector('#section-progress').innerHTML = progress(practicedIn(section), section.items.length);
-    } else render();
-  }
-});
-render();
+openRoute(false);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});

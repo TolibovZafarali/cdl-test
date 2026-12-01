@@ -29,3 +29,19 @@ test('both source sheets have English scripts, Cyrillic pronunciations and Uzbek
     }
   }
 });
+
+test('rehearsal keeps the pressure examples and repeated lines printed on the English sheet', () => {
+  const brakes = INSPECTION_SECTIONS.find(section => section.id === 'air-brake-system');
+  const items = Object.fromEntries(brakes.items.map(item => [item.id, item]));
+  assert.match(items['governor-cut-out'].en, /120-140 PSI\nTRUCK SNEEZES 130 \(135,140,145/);
+  assert.match(items['low-air-warning'].en, /BEFORE 60 PSI[\s\S]+60 \(55,50,45/);
+  assert.match(items['protection-valves'].en, /BETWEEN 40 AND 20 PSI[\s\S]+30 \(25,20,15/);
+  assert.equal(items['applied-leakage'].en.match(/AIR PRESSURE DROPS NO MORE THAN 4 PSI/g).length, 2);
+  assert.match(items['low-air-warning'].pron, /ЭТ 60 \(55,50,45/);
+});
+
+test('each speaking card has a Cyrillic reading without untranslated Latin labels', () => {
+  for (const item of INSPECTION_SECTIONS.flatMap(section => section.items)) {
+    assert.doesNotMatch(item.pron, /[a-z]/i, item.id);
+  }
+});

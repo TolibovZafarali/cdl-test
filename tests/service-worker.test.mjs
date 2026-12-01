@@ -140,7 +140,7 @@ test('all three Word sources, question banks, and interface translations remain 
 
 test('the skills guide, study sections and original PDF are available offline under a deployment subdirectory', async () => {
   const base = 'https://example.test/training/';
-  const files = ['pti.html', 'pti.js', 'pti.css', 'data/pre-trip-inspection.js', 'source/pti.pdf'];
+  const files = ['pti.html', 'pti.js', 'pti-progress.js', 'pti.css', 'data/pre-trip-inspection.js', 'assets/pti-dashboard.jpg', 'assets/pti-trailer.jpg', 'source/pti.pdf'];
   const cached = new Map(files.map(path => [base + path, new Response(path)]));
   const worker = workerHarness({ workerUrl: base + 'sw.js', cached });
   for (const path of files) {
@@ -162,8 +162,8 @@ test('a PDF viewer can fetch a byte range without replacing the full offline doc
 });
 
 test('activation removes obsolete application caches while preserving the current and unrelated caches', async () => {
-  const old = ['missouri-cdl-v1', 'cdl-pdf-practice-v2', ...Array.from({ length: 27 }, (_, index) => `cdl-document-practice-v${index + 3}`)];
-  const keep = ['cdl-document-practice-v30', 'unrelated-site-cache'];
+  const old = ['missouri-cdl-v1', 'cdl-pdf-practice-v2', ...Array.from({ length: 28 }, (_, index) => `cdl-document-practice-v${index + 3}`)];
+  const keep = ['cdl-document-practice-v31', 'unrelated-site-cache'];
   const worker = workerHarness({ cacheNames: [...old, ...keep] });
   await worker.activate();
   assert.deepEqual(worker.deleted, old);

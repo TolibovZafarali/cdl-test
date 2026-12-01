@@ -1,92 +1,156 @@
-#skills-main { max-width: 900px; padding-top: 26px; }
-#skills-main .back-link { width: fit-content; }
-#skills-main .guide-subtitle {
-  font: 20px/1.4 var(--serif);
-  color: var(--green);
-  margin: -9px 0 20px;
+.pti-page {
+  --rule: #d5dbd2;
+  --forest: #234e41;
+  --quiet: #53635c;
 }
-.practice-banner {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 24px 38px;
-  align-items: center;
-  justify-content: space-between;
-  padding: 26px;
-  border: 1px solid #c3d2c6;
-  border-radius: 7px;
-  background: var(--green-light);
-  margin-bottom: 40px;
+.pti-page .header { min-height: 76px; }
+.header-return, .lesson-meta a, .turn-page a, .secondary-link { color: var(--forest); font-size: 14px; }
+#skills-main { max-width: 1104px; padding: 18px 40px 64px; }
+.learning-path {
+  display: grid;
+  grid-template-columns: minmax(210px, 265px) minmax(0, 1fr);
+  gap: clamp(24px, 5vw, 66px);
+  align-items: start;
 }
-.practice-banner h2 { margin: 0 0 14px; font-size: 20px; font-weight: 500; }
-.practice-banner > div { flex: 1 1 220px; }
-.progress-caption { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 13px; color: var(--muted); }
-.progress-caption strong, .index-count { font-variant-numeric: tabular-nums; color: var(--green); }
-#skills-main progress { margin: 9px 0 0; height: 5px; background: #d7ded4; }
-#skills-main progress::-webkit-progress-bar { background: #d7ded4; }
-.guide-primary {
+.path-panel {
+  border-top: 3px solid var(--forest);
+  padding: 19px 0 8px;
+}
+.path-panel h2 { margin: 0 0 16px; font: 25px/1.2 var(--serif); }
+.count-line { display: flex; justify-content: space-between; gap: 12px; color: var(--quiet); margin: 0; font-size: 13px; }
+.count-line strong, .page-counter { font-variant-numeric: tabular-nums; color: var(--forest); }
+#guide progress { height: 5px; margin: 8px 0 18px; }
+.lesson-list { list-style: none; margin: 0; padding: 0; }
+.lesson-list li + li { border-top: 1px solid var(--rule); }
+.lesson-list a {
+  display: grid;
+  grid-template-columns: 21px 1fr auto;
+  gap: 9px;
+  align-items: baseline;
+  padding: 11px 7px;
+  text-decoration: none;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.lesson-list a:hover, .lesson-list [aria-current] { color: var(--forest); background: #e8eee7; }
+.lesson-list [aria-current] { box-shadow: inset 3px 0 var(--forest); font-weight: 600; }
+.lesson-num, .lesson-list small, .page-counter { font: 12px/1.5 ui-monospace, monospace; }
+.lesson-num, .lesson-list small { color: var(--quiet); }
+.lesson-meta { display: flex; align-items: baseline; gap: 10px; margin: 0 0 8px; color: var(--quiet); font-size: 13px; }
+.lesson-meta a { font-size: inherit; text-underline-offset: 3px; }
+.lesson-head h1 { font-size: clamp(31px, 3.4vw, 43px); letter-spacing: -.035em; margin: 0; }
+.lesson-head { margin-bottom: 20px; }
+.card-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
+.jump-label { display: flex; min-width: 0; align-items: center; gap: 7px; color: var(--quiet); font-size: 13px; }
+.jump-label select {
+  color: var(--ink);
+  background: transparent;
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  border: 0;
+  padding: 8px 2px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.jump-label select:focus-visible { outline: 2px solid var(--forest); outline-offset: 2px; }
+.page-counter { white-space: nowrap; }
+.card-sheet, .summary-sheet {
+  border: 1px solid var(--rule);
+  background: white;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.card-stage {
+  padding: 11px 22px;
+  background: var(--forest);
+  color: white;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.phrases { margin: 0; }
+.language-block { padding: 18px 22px; }
+.language-block dt { color: var(--quiet); font-size: 12px; font-weight: 600; margin: 0 0 7px; }
+.language-block dd {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+.phrase-en dd { font: clamp(19px, 2.1vw, 25px)/1.38 var(--serif); }
+.phrase-pron { background: #f2f5eb; border-block: 1px solid #dbe2cf; }
+.phrase-pron dd { color: #244b38; font-size: 18px; font-weight: 500; }
+.phrase-uz dd { font-size: 15px; color: #46554e; }
+[data-phase="recall"] .phrase-uz { padding-block: 27px; }
+[data-phase="recall"] .phrase-uz dd { font-size: 20px; color: var(--ink); }
+.card-actions { display: flex; flex-wrap: wrap; gap: 10px; padding: 0 22px 20px; }
+.cta, .again-button, .secondary-link {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 18px;
-  padding: 13px 20px;
-  min-height: 46px;
-  background: var(--green);
-  border-radius: 6px;
-  color: white;
   text-decoration: none;
-  font-size: 14px;
-}
-.guide-primary:hover { background: #193d32; }
-.guide-index, .checkpoints { list-style: none; margin: 0; padding: 0; }
-.guide-index { border-top: 1px solid var(--line); }
-.guide-index li { border-bottom: 1px solid var(--line); }
-.guide-index a {
-  display: grid;
-  grid-template-columns: 30px 1fr auto;
-  align-items: baseline;
+  min-height: 44px;
   gap: 12px;
-  padding: 18px 8px;
+  border-radius: 6px;
+  padding: 10px 17px;
+  border: 1px solid var(--forest);
+  font-size: 14px;
+  line-height: 1.4;
+  font-weight: 600;
+}
+.cta { color: white; background: var(--forest); }
+.cta:hover { background: #163d31; }
+.again-button, .secondary-link { color: var(--forest); background: white; border-color: #b4c4b8; }
+.again-button:hover, .secondary-link:hover { background: var(--green-light); }
+.turn-page { display: flex; align-items: center; justify-content: space-between; padding: 5px 0; }
+.turn-page a { display: inline-flex; align-items: center; min-height: 44px; text-underline-offset: 4px; }
+.source-links { padding-top: 10px; border-top: 1px solid var(--rule); color: var(--quiet); }
+.source-links summary { color: var(--quiet); }
+.source-links p { display: flex; flex-wrap: wrap; gap: 10px 20px; font-size: 13px; padding: 6px 0; margin: 0; }
+.review-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  padding: 12px;
+  color: var(--forest);
+  background: #e8eee7;
+  border-radius: 6px;
+  font-size: 14px;
   text-decoration: none;
+  margin: 4px 0 14px;
 }
-.guide-index a:hover { background: var(--green-light); }
-.guide-number, .index-count { font: 12px/1.5 ui-monospace, monospace; }
-.guide-number { color: var(--muted); }
-.guide-index strong { font-size: 16px; line-height: 1.5; font-weight: 500; }
-.guide-index small, .checkpoint h2 small { display: block; color: var(--muted); margin-top: 5px; font-size: 13px; line-height: 1.4; font-weight: normal; }
-.guide-resources { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-top: 24px; font-size: 13px; }
-.practice-tools { display: flex; flex-wrap: wrap; gap: 18px 40px; align-items: center; justify-content: space-between; }
-#section-progress { flex: 1 1 160px; }
-.recall-option, .practice-check { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; cursor: pointer; }
-#guide input { width: 17px; height: 17px; accent-color: var(--green); }
-.practice-hint { margin: 12px 0 22px; color: var(--muted); font-size: 13px; }
-.checkpoints { display: grid; gap: 14px; }
-.checkpoint { padding: 20px 24px 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--white); }
-.checkpoint:has(.practice-check input:checked) { border-color: #9bb5a4; }
-.checkpoint h2 { font-size: 19px; font-weight: 550; margin: 0 0 8px; }
-.script > summary, .pronunciation > summary { font-size: 13px; color: var(--green); padding: 10px 0; }
-.script-body { border-left: 2px solid #c5d5c4; padding-left: 16px; margin: 5px 0 12px; }
-.script-body p { margin: 0 0 6px; max-width: 70ch; }
-.script-body .translation, .pronunciation p { color: #505d55; font-size: 14px; }
-.practice-check { color: var(--green); }
-.practice-check input { margin: 0; }
-.section-nav { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin: 26px 0; font-size: 13px; }
-.source-pages { font-size: 13px; }
-#save-warning { margin-top: 25px; }
-@media (max-width: 600px) {
-  #skills-main { padding-top: 12px; }
-  .practice-banner { padding: 20px; }
-  .practice-banner .guide-primary { width: 100%; }
-  .guide-index a { grid-template-columns: 20px 1fr auto; gap: 10px; padding-inline: 0; }
-  .checkpoint { padding: 18px 16px 6px; }
-  .script-body { padding-left: 12px; }
-  .practice-tools { gap: 6px 20px; }
-  .section-nav .guide-primary { padding-inline: 12px; gap: 8px; }
+.review-link:hover { text-decoration: underline; }
+.mobile-review { display: none; }
+.overview { max-width: 710px; margin: auto; }
+.overview .lesson-head p:last-child { margin-top: 10px; }
+.overview .lesson-list a { padding: 14px 8px; font-size: 16px; gap: 12px; }
+.overview-resume { display: flex; align-items: center; gap: 24px; justify-content: space-between; padding: 18px 0; border-top: 1px solid var(--rule); }
+.overview-resume > div { flex: 1; }
+.overview-resume progress { margin-bottom: 0!important; }
+.reset-link { margin-top: 20px; padding: 10px 0; border: 0; text-decoration: underline; background: transparent; color: var(--quiet); }
+.summary-sheet { padding: 24px; }
+.summary-sheet h2 { margin: 0 0 22px; font-size: 23px; }
+.summary-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0; }
+#save-warning { margin-top: 18px; }
+@media (max-width: 760px) {
+  .learning-path { display: block; }
+  .path-panel { display: none; }
+  .mobile-review { display: block; margin-top: 16px; }
+  .pti-page .header { min-height: 62px; }
+  #skills-main { max-width: 680px; padding: 8px 18px 36px; }
+  .lesson-head { margin-bottom: 12px; }
+  .lesson-head h1 { font-size: 31px; }
+  .lesson-meta { margin-bottom: 5px; }
+  .card-stage { padding: 9px 15px; }
+  .language-block { padding: 13px 15px; }
+  .language-block dt { margin-bottom: 5px; }
+  .phrase-en dd { font-size: 20px; }
+  .phrase-pron dd { font-size: 16px; }
+  .card-actions { padding: 1px 15px 15px; }
+  .overview-resume { gap: 12px; }
 }
-.pressure-note {
-  margin: 0 0 22px;
-  padding: 4px 0 4px 15px;
-  border-left: 2px solid #8ba48d;
-  font-size: 13px;
-  line-height: 1.6;
-}
-.pressure-note p { margin: 5px 0; }
+.oral-run { margin: 0 0 14px; font-size: 14px; color: var(--forest); }
+.source-figure { display: block; width: fit-content; max-width: 100%; margin-top: 9px; }
+.source-figure img { display: block; max-width: 100%; height: auto; max-height: 260px; }

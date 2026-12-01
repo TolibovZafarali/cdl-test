@@ -34,9 +34,9 @@ npx vercel deploy --prod --scope zafaralis-projects-aa838686
 
 ## Skills test — pre-trip inspection
 
-Open **Амалий имтиҳон → Сафар олдидан кўрик (PTI)** on the home screen. The walkthrough follows the supplied tractor-trailer handout in 13 sections with 49 checkpoints. Each checkpoint has an English rehearsal script, a Cyrillic pronunciation guide and an Uzbek Cyrillic translation. **Ёддан айтиб кўриш** hides the scripts until the learner opens them. **Машқ қилдим** records which checks the learner has practiced. The guide saves this checklist independently of permit attempts and links to the original English (pages 1–2), pronunciation (3–4) and Uzbek (5–6) sheets. The guide and its source PDF are cached for offline use.
+Open **Амалий имтиҳон → Сафар олдидан кўрик (PTI)** on the home screen. The path follows the supplied six-page handout across 13 lessons and 69 speaking cards. Study an English phrase with its Cyrillic pronunciation and Uzbek meaning, then try saying it from memory. Reveal the text and mark a phrase as remembered or add it to your review list. Each lesson also has an oral run-through. The app remembers your place and ratings on this device.
 
-Air-brake rehearsal uses the actual gauge readings for the vehicle. The handout gives inconsistent examples of low-air warning and protection-valve pressures. The guide uses the Missouri manual references already documented in the air-brake audit and calls out equipment-specific limits. [Air-brake audit](research/document-answer-audit.md)
+The cards use the English on pages 1–2, phonetic English on pages 3–4 and Uzbek on pages 5–6. The Uzbek text is displayed in Cyrillic. Where a sheet has an extra line, the accompanying translation or pronunciation is supplied for practice. All six original pages are available from the guide, including offline.
 
 ## Question sets
 
