@@ -1,6 +1,8 @@
 # CDL practice
 
-A Missouri CDL study app for permit knowledge tests and the practical pre-trip vehicle inspection. The permit subjects are General Knowledge, Air Brakes, and Combination Vehicles. The interface uses warm white surfaces, dark green accents, clear typography, and a straightforward flow from subject selection to practice and answer review.
+A Missouri CDL study app for permit knowledge tests and the practical pre-trip vehicle inspection. The homepage separates the three written tests from speaking practice. Each topic shows its Uzbek name and a short English explanation in brackets. The app uses black text, white cards, and blue controls.
+
+Select a topic to start a practice test or open **Қўшимча машқлар** for specialized question sets. **Ёрдам** explains the first steps. Unfinished tests appear on the homepage. **Натижаларим** opens saved results and answer review.
 
 Live application: [cdl-test-virid.vercel.app](https://cdl-test-virid.vercel.app/).
 
@@ -34,7 +36,7 @@ npx vercel deploy --prod --scope zafaralis-projects-aa838686
 
 ## Skills test — pre-trip inspection
 
-Open **Амалий имтиҳон → Сафар олдидан кўрик (PTI)** on the home screen. The path follows the supplied six-page handout across 13 lessons and 69 speaking cards. Study an English phrase with its Cyrillic pronunciation and Uzbek meaning, then try saying it from memory. Reveal the text and mark a phrase as remembered or add it to your review list. Each lesson also has an oral run-through. The app remembers your place and ratings on this device.
+Open **Амалий имтиҳон → Сафар олдидан кўрик** on the home screen. The path follows the supplied six-page handout across 13 lessons and 69 speaking cards. Study an English phrase with its Cyrillic pronunciation and Uzbek meaning, then try saying it from memory. Reveal the text and mark a phrase as remembered or add it to your review list. Each lesson also has an oral run-through. The app remembers your place and ratings on this device.
 
 The cards use the English on pages 1–2, phonetic English on pages 3–4 and Uzbek on pages 5–6. The Uzbek text is displayed in Cyrillic. Where a sheet has an extra line, the accompanying translation or pronunciation is supplied for practice. All six original pages are available from the guide, including offline.
 
@@ -82,6 +84,7 @@ These practice documents are not authenticated as live examination question bank
 - `data/`: the three question banks, subject definitions, and omitted-entry notes.
 - `source/general-knowledge.docx`, `source/air-brakes.docx`, and `source/combination-vehicles.docx`: unchanged source documents under neutral filenames.
 - `app.js` and `styles.css`: the interface.
+- `assets/`: the homepage illustration, icons, and local Inter fonts with their [license](assets/fonts/Inter-LICENSE.txt).
 - `engine.js` and `storage.js`: scoring, sessions, and validated browser storage.
 - `tests/`: content integrity, scoring, persistence, and offline checks.
 

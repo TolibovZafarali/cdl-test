@@ -24,18 +24,21 @@ export const SOURCE = { id: 'user-cdl-documents-v1', title: 'CDL машқлар�
 export const SUBJECTS = [
   {
     id: 'general-knowledge', title: 'Умумий билимлар',
+    titleEn: 'General Knowledge', purposeEn: 'Safe driving and road rules',
     description: 'Хавфсиз ҳайдаш, транспортни текшириш ва йўл ҳаракати қоидалари.',
     practiceCount: 50, setSize: 20, sourceUrl: './source/general-knowledge.docx',
     excluded: GENERAL_EXCLUDED,
   },
   {
     id: 'air-brakes', title: 'Ҳаво тормозлари',
+    titleEn: 'Air Brakes', purposeEn: 'Checking and using air brakes',
     description: 'Ҳаво тизимлари, тормозларни текшириш ва хавфсиз тўхташ.',
     practiceCount: 25, sourceUrl: './source/air-brakes.docx',
     excluded: AIR_EXCLUDED,
   },
   {
     id: 'combination-vehicles', title: 'Тиркамали транспорт',
+    titleEn: 'Combination Vehicles', purposeEn: 'Driving a truck with a trailer',
     description: 'Улаш, тиркама тормозлари ва тиркамали транспортни бошқариш.',
     practiceCount: 20, sourceUrl: './source/combination-vehicles.docx',
     excluded: COMBINATION_EXCLUDED,

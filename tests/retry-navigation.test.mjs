@@ -3,13 +3,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import * as bank from '../data/index.js';
+import { INSPECTION_SECTIONS } from '../data/pre-trip-inspection.js';
 import * as notes from '../data/interface-uz.js';
 import { KEYWORDS } from '../data/keywords.js';
 import { escapeText, highlightKeyword } from '../keywords.js';
 import * as engine from '../engine.js';
 import * as storage from '../storage.js';
 
-const source = readFileSync(new URL('../app.js', import.meta.url), 'utf8').replace(/^import .*;\n/gm, '');
+const source = readFileSync(new URL('../app.js', import.meta.url), 'utf8').replace(/^import .*;\r?\n/gm, '');
 
 function memoryStorage() {
   const values = new Map();
@@ -115,6 +116,49 @@ function sourceResult(ids) {
   session = engine.advanceQuestion(engine.submitAnswer(session, question.answer, bank.QUESTION_MAP));
   return engine.finishSession(session);
 }
+
+test('home describes each written test and the inspection in English brackets', () => {
+  const app = appHarness();
+  const descriptions = [...app.html().matchAll(/lang="en">\[([^\]]+)\]<\/span>/g)].map(match => match[1]);
+  assert.equal(descriptions.length, bank.SUBJECTS.length + 1);
+  for (const subject of bank.SUBJECTS) {
+    assert.ok(descriptions.includes(`${subject.titleEn} – ${subject.purposeEn}`));
+    assert.match(subject.purposeEn, /[a-z]+ [a-z]+/i);
+    assert.ok(app.html().includes(`${subject.count} та савол`));
+    app.click('subject', { id: subject.id });
+    assert.equal(app.hash(), `#subject/${subject.id}`);
+    assert.match(app.html(), /value="practice" checked/);
+    assert.match(app.html(), /<details class="other-modes"\s*>/);
+    app.click('home');
+  }
+  assert.ok(descriptions.some(text => text.startsWith('Pre-Trip Inspection') && text.includes('before driving')));
+  assert.ok(app.html().includes(`${INSPECTION_SECTIONS.length} та бўлим`));
+  assert.ok(app.html().includes('href="./pti.html"'));
+});
+
+test('results are reachable through history, including after refresh and browser navigation', () => {
+  const app = appHarness();
+  app.click('history');
+  assert.equal(app.hash(), '#history');
+  assert.match(app.html(), /Ҳали натижалар йўқ/);
+  app.click('home');
+  app.click('subject', { id: 'air-brakes' });
+  app.selectMode('new');
+  assert.match(app.html(), /<details class="other-modes" open>/);
+  app.submit('start-form');
+  app.answer(true);
+  app.next();
+  const result = app.result();
+  app.click('home');
+  app.click('history');
+  const refreshed = app.reload();
+  assert.equal(refreshed.view(), 'history');
+  assert.ok(refreshed.html().includes(`data-action="result" data-id="${result.id}"`));
+  refreshed.click('result', { id: result.id });
+  assert.deepEqual(refreshed.result(), result);
+  refreshed.go(-1);
+  assert.equal(refreshed.view(), 'history');
+});
 
 test('different source results launch their own mistakes and normalize to distinct attempt routes', () => {
   const first = sourceResult(['docx-01', 'docx-02', 'docx-03']);

@@ -9,7 +9,9 @@ const app = document.querySelector('#app');
 const dialog = document.querySelector('#dialog');
 const letter = index => String.fromCharCode(65 + index);
 const date = time => new Intl.DateTimeFormat('uz-Cyrl-UZ', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(time);
-const arrow = '<span aria-hidden="true">→</span>';
+const icon = name => `<svg class="icon" aria-hidden="true"><use href="./assets/ui.svg#${name}"></use></svg>`;
+const arrow = icon('arrow');
+const homeLink = `<a class="back-link" href="#home" data-action="home">${arrow} Барча мавзулар</a>`;
 let state = readState(QUESTION_MAP, SOURCE.id);
 let retry = readRetry(QUESTION_MAP, SOURCE.id);
 const retrySessions = new Map(retry ? [[retry.id, retry]] : []);
@@ -99,76 +101,147 @@ function referenceLinks(question) {
   const urls = question.referenceUrls || (question.referenceUrl ? [question.referenceUrl] : []);
   return urls.map((url, index) => `<a href="${escape(url)}" target="_blank" rel="noopener">Манба${urls.length > 1 ? ` ${index + 1}` : ''}</a>`).join(' · ');
 }
-function recentResults() {
+function historyScreen() {
   const results = retry && retry.finishedAt !== null
     ? [retry, ...state.results].sort((a, b) => b.finishedAt - a.finishedAt)
     : state.results;
-  if (!results.length) return '';
-  return `<details class="recent-results"><summary>Аввалги натижалар <span>${results.length}</span></summary><ul>${results.map(session => {
-    const score = scoreSession(session, QUESTION_MAP);
-    return `<li><button class="result-link" data-action="result" data-id="${escape(session.id)}"><span>${escape(subjectFor(session)?.title)}<small>${date(session.finishedAt)} · ${modeFor(session)}</small></span><span>${score.correct} / ${score.total}<small>${score.passed ? 'Ўтди' : 'Ўтмади'}</small></span></button></li>`;
-  }).join('')}</ul><button class="text-button" data-action="clear">Сақланган натижаларни ўчириш</button></details>`;
+  const heading = `${homeLink}<h1 tabindex="-1">Натижаларим</h1>`;
+  if (!results.length) {
+    return `${heading}<div class="empty-history">
+      <span class="topic-icon">${icon('results')}</span>
+      <h2>Ҳали натижалар йўқ</h2>
+      <p>Тестни тугатганингиздан сўнг натижангиз шу ерда кўринади.</p>
+      <button class="primary" data-action="home">Мавзуни танлаш ${arrow}</button>
+    </div>`;
+  }
+  return `${heading}<p class="intro">Жавобларингизни кўриш учун натижани танланг.</p>
+    <ul class="recent-results">${results.map(session => {
+      const score = scoreSession(session, QUESTION_MAP);
+      return `<li><button class="result-link" data-action="result" data-id="${escape(session.id)}">
+        <span>${escape(subjectFor(session)?.title)}<small>${modeFor(session)} · ${date(session.finishedAt)}</small></span>
+        <span>${score.correct} / ${score.total}<small>${score.passed ? 'Ўтди' : 'Ўтмади'}</small></span>${arrow}
+      </button></li>`;
+    }).join('')}</ul>
+    <button class="text-button" data-action="clear">Сақланган натижаларни ўчириш</button>`;
 }
 function resumeCard(active, isRetry = false) {
   if (!active || active.finishedAt !== null) return '';
-  return `<section class="resume" aria-label="Тугалланмаган тест"><div><p class="eyebrow">Қолган жойингиздан давом этинг</p><h2>${escape(isRetry ? sessionLabel(active) : subjectFor(active)?.title)}</h2><p>${active.ids.length} та саволдан ${scoreSession(active, QUESTION_MAP).answered + (active.unknownIds?.length || 0)} таси кўриб чиқилган</p></div><button class="primary" data-action="${isRetry ? 'resume-retry' : 'resume'}">Давом этиш ${arrow}</button></section>`;
+  const reviewed = scoreSession(active, QUESTION_MAP).answered + (active.unknownIds?.length || 0);
+  return `<section class="resume" aria-label="Тугалланмаган тест">
+    <div><h2>${escape(sessionLabel(active))}</h2>
+      <p>${active.ids.length} та саволдан ${reviewed} таси кўриб чиқилган</p>
+      <progress max="${active.ids.length}" value="${reviewed}" aria-label="Кўриб чиқилган саволлар"></progress>
+    </div><button class="primary" data-action="${isRetry ? 'resume-retry' : 'resume'}">Давом этиш ${arrow}</button>
+  </section>`;
+}
+function topicContent(id, title, titleEn, purposeEn, count) {
+  return `<span class="topic-icon">${icon(id)}</span>
+    <span class="topic-count">${count}</span>
+    <span class="topic-copy"><strong>${title}</strong>
+      <span class="topic-english" lang="en">[${titleEn} – ${purposeEn}]</span>
+    </span>
+    <span class="topic-action">Машқ қилиш ${arrow}</span>`;
 }
 function home() {
-  return `<div class="page-heading"><h1 tabindex="-1">CDL имтиҳонига тайёргарлик</h1><p class="intro">Машқ қилиш учун бўлимни танланг.</p></div>
+  return `<div class="hero">
+      <img class="hero-image" src="./assets/highway.webp" alt="" fetchpriority="high" width="1942" height="809">
+      <div class="hero-copy">
+        <p class="location">${icon('pin')} Миссури</p>
+        <h1 tabindex="-1">CDL имтиҳонига<br><span>тайёргарлик</span></h1>
+        <p class="intro">Машқ қилиш учун мавзуни танланг.</p>
+      </div>
+    </div>
     ${resumeCard(retry, true)}${resumeCard(state.active)}
-    <section class="library-skills" aria-labelledby="skills-heading">
-      <h2 class="library-heading" id="skills-heading">Амалий имтиҳон</h2>
-      <a class="skills-entry" href="./pti.html"><span class="subject-copy"><strong class="subject-title">Сафар олдидан кўрик <span lang="en">(PTI)</span></strong><span class="subject-description">Кўрикни босқичма-босқич ўрганинг. Инглизча ибораларни кириллча талаффузи билан машқ қилинг.</span></span><span class="subject-arrow" aria-hidden="true">→</span></a>
+    <section class="library" aria-labelledby="permit-heading">
+      <h2 id="permit-heading">Назарий тестлар</h2>
+      <div class="subject-list">${SUBJECTS.map(subject => `
+        <button class="topic" data-action="subject" data-id="${subject.id}">
+          ${topicContent(subject.id, subject.title, subject.titleEn, subject.purposeEn, `${subject.count} та савол`)}
+        </button>`).join('')}
+      </div>
     </section>
-    <h2 class="library-heading" id="permit-heading">Рухсатнома учун назарий тестлар</h2>
-    <section class="subject-list" aria-labelledby="permit-heading">${SUBJECTS.map((subject, index) => `<button class="subject-row" data-action="subject" data-id="${subject.id}"><span class="subject-number" aria-hidden="true">0${index + 1}</span><span class="subject-copy"><span class="subject-title">${subject.title}</span><span class="subject-description">${subject.description}</span></span><span class="subject-count">${subject.count} та савол</span><span class="subject-arrow" aria-hidden="true">↗</span></button>`).join('')}</section>
-    <p class="library-note">Натижалар шу қурилмада сақланади.</p>${recentResults()}`;
+    <section class="library" aria-labelledby="skills-heading">
+      <h2 id="skills-heading">Амалий имтиҳон</h2>
+      <a class="topic skills-entry" href="./pti.html">
+        ${topicContent('inspection', 'Сафар олдидан кўрик', 'Pre-Trip Inspection (PTI)', 'Explain how you check the truck before driving', '13 та бўлим')}
+      </a>
+    </section>
+    <p class="library-note">${icon('lock')} Натижалар шу қурилмада сақланади.</p>`;
 }
-function modeOption(value, title, description) {
-  return `<label class="mode-option"><input type="radio" name="test-mode" value="${value}" ${mode === value ? 'checked' : ''}><span><strong>${title}</strong><span>${description}</span></span></label>`;
+function showHelp() {
+  returnFocus = document.activeElement;
+  dialog.innerHTML = `<h2 id="dialog-title">Қандай машқ қиламан?</h2>
+    <ol class="help-steps">
+      <li><strong>Мавзуни танланг.</strong> Биринчи марта «Умумий билимлар»дан бошланг.</li>
+      <li><strong>«Машқни бошлаш»ни босинг.</strong> Саволни инглизча ёки ўзбекча ўқинг ва битта жавобни танланг. Натижа дарҳол кўринади.</li>
+      <li><strong>«Кейинги савол»ни босинг.</strong> Танаффус учун «Сақлаш ва чиқиш»ни танланг. Кейин бош саҳифадан давом этинг.</li>
+    </ol>
+    <p>Оғзаки машқ учун «Сафар олдидан кўрик»ка киринг. Иборани ўқинг ва ёддан айтиб кўринг.</p>
+    <div class="dialog-actions"><button class="primary" data-action="cancel">Тушунарли</button></div>`;
+  dialog.showModal();
+}
+function modeOption({ value, title, count }) {
+  return `<label class="mode-option">
+    <input type="radio" name="test-mode" value="${value}" ${mode === value ? 'checked' : ''}>
+    <span>${title}</span><span class="mode-count">${count} та савол</span>
+  </label>`;
 }
 function keywordSwitch() {
-  return `<div class="keyword-setting"><label class="keyword-switch"><input type="checkbox" role="switch" id="keyword-hints" aria-describedby="keyword-description" ${keywordHints ? 'checked' : ''}><span>Таянч сўзлар</span></label><p id="keyword-description">Савол ва тўғри жавобда 1–2 та муҳим сўз ёки қисқа ибора ажратилади. Тўғри жавоб танлашдан олдин ҳам кўринади.</p></div>`;
+  return `<div class="keyword-setting">
+    <label class="keyword-switch"><input type="checkbox" role="switch" id="keyword-hints" aria-describedby="keyword-description" ${keywordHints ? 'checked' : ''}><span>Таянч сўзлар</span></label>
+    <p id="keyword-description">Ёқилса, савол ва тўғри жавобдаги муҳим сўзлар олдиндан ажратиб кўрсатилади.</p>
+  </div>`;
 }
 function subjectScreen() {
   const subject = SUBJECT_MAP[subjectId];
-  const practiceCount = Math.min(subject.practiceCount, subject.count);
   const currentSize = state.generalPracticeProgress?.previousIds.length ?? subject.setSize;
-  const count = mode === 'all' ? subject.count : mode === 'sets' ? currentSize : mode === 'numbers' ? subject.numberQuestions.length : mode === 'mph' ? subject.mphQuestions.length : mode === 'new' ? subject.newQuestions.length : mode === 'wording' ? subject.wordingQuestions.length : practiceCount;
-  const options = [modeOption('practice', 'Машқ тести', `${practiceCount} та савол · Тасодифий танлов`)];
-  if (subject.newQuestions.length) {
-    options.push(modeOption('new', newModeLabel, `${subject.newQuestions.length} та савол · Алоҳида машқ`));
-  }
-  if (subject.setSize) {
-    options.push(modeOption('sets', setModeLabel, `Жорий тўпламда ${currentSize} та савол`));
-  }
-  options.push(modeOption('all', 'Барча саволлар', `${subject.count} та савол · Тасодифий тартибда`));
-  if (subject.numberQuestions?.length) {
-    options.push(modeOption('numbers', numbersModeLabel, `${subject.numberQuestions.length} та савол · Рақам ёки сўз билан ёзилган сонлар`));
-  }
-  if (subject.mphQuestions?.length) {
-    options.push(modeOption('mph', mphModeLabel, `${subject.mphQuestions.length} та савол · Жавобларда соатига миля`));
-  }
-  if (subject.wordingQuestions.length) {
-    options.push(modeOption('wording', wordingModeLabel, `${subject.wordingQuestions.length} та савол · Савол ёки жавобдаги ўхшаш сўзлар`));
-  }
-  const note = mode === 'wording'
-    ? 'Савол ёки жавобида бир хил ёки ўхшаш инглизча сўзлар бор саволлар. Ўхшаш жавоб бир саволда тўғри, бошқасида нотўғри вариант бўлиши мумкин. Жавоб бергач, саволларни солиштириб кўринг. Ҳар бир янги уринишда барча саволлар ва жавоб вариантлари аралаштирилади.'
-    : mode === 'sets'
-    ? (currentSize < subject.count
-      ? `Тўпламни хоҳлаганча такрорланг. Тайёр бўлганда яна ${Math.min(subject.setSize, subject.count - currentSize)} та савол қўшинг. Аввалги ва янги саволлар аралаш тартибда берилади.`
-      : `Барча ${subject.count} та савол тўпламга киритилган. Ҳар бир уринишда саволлар аралаштирилади.`)
-    : mode === 'numbers'
-      ? 'Камида битта жавоб вариантида сон бор саволлар. Рақамлар ҳам, сўз билан ёзилган сонлар ҳам ҳисобга олинади. Барча саволлар тасодифий тартибда берилади.'
-      : mode === 'mph'
-        ? 'Камида битта жавоб вариантида mph ёки miles per hour (соатига миля) бор саволлар. Саволлар ва жавоб вариантлари тасодифий тартибда берилади.'
-        : mode === 'new'
-        ? 'Фақат сўнгги қўшилган саволлар билан машқ қилинг. Улар бошқа тестларда ҳам бор. Саволлар ва жавоб вариантлари тасодифий тартибда берилади.'
-        : mode === 'all' && subject.id === 'general-knowledge'
-          ? 'Билган саволингизга жавоб беринг. Ишончингиз комил бўлмаса, «Билмайман»ни босинг. Тест охирида шу саволларни янги варақда алоҳида машқ қилишингиз мумкин.'
-          : 'Жавобни танласангиз, натижа дарҳол кўринади. Тўғри жавобни эслаб қолинг, кейин давом этинг.';
-  return `<button class="back-link" data-action="home"><span aria-hidden="true">←</span> Барча мавзулар</button><div class="page-heading subject-heading"><p class="eyebrow">Тўпламда ${subject.count} та савол</p><h1 tabindex="-1">${subject.title}</h1><p class="intro">${subject.description}</p></div>
-    <form id="start-form"><fieldset class="mode-field"><legend>Қандай машқ қилмоқчисиз?</legend><div class="mode-options">${options.join('')}</div></fieldset>${keywordSwitch()}<p class="study-note">${note}</p><div class="start-bar"><p class="test-info">Ўтиш учун ${count} та саволдан ${Math.ceil(count * .8)} тасига тўғри жавоб беринг.<br>Вақт чекланмаган. Сақлаб, исталган пайт давом этинг.</p><button type="submit" class="primary">Машқни бошлаш ${arrow}</button></div></form>${sourceNotes(subject)}`;
+  const basics = [
+    { value: 'practice', title: 'Машқ тести', count: Math.min(subject.practiceCount, subject.count),
+      note: 'Саволлар тасодифий танланади. Ҳар бир жавобдан сўнг натижани кўрасиз.' },
+    { value: 'sets', title: setModeLabel, count: subject.setSize && currentSize,
+      note: currentSize < subject.count
+        ? `Шу тўпламни такрорланг. Тайёр бўлсангиз, кейинги сафар яна ${Math.min(subject.setSize, subject.count - currentSize)} та савол қўшинг.`
+        : 'Барча саволлар тўпламга киритилган. Ҳар сафар уларнинг тартиби ўзгаради.' },
+    { value: 'all', title: 'Барча саволлар', count: subject.count,
+      note: subject.id === 'general-knowledge'
+        ? 'Жавобга ишончингиз комил бўлмаса, «Билмайман»ни босинг. Тестдан кейин шу саволларни алоҳида машқ қила оласиз.'
+        : 'Бу мавзудаги барча саволлар аралаш тартибда берилади.' },
+  ].filter(option => option.count);
+  const extra = [
+    { value: 'new', title: newModeLabel, count: subject.newQuestions.length,
+      note: 'Фақат яқинда қўшилган саволларни машқ қилинг.' },
+    { value: 'numbers', title: numbersModeLabel, count: subject.numberQuestions?.length,
+      note: 'Жавобларида рақам ёки сўз билан ёзилган сонлар бор саволларни машқ қилинг.' },
+    { value: 'mph', title: mphModeLabel, count: subject.mphQuestions?.length,
+      note: 'Жавобларида тезлик соатига миля (mph) билан берилган саволларни машқ қилинг.' },
+    { value: 'wording', title: wordingModeLabel, count: subject.wordingQuestions.length,
+      note: 'Савол ёки жавобларда ўхшаш инглизча сўзлар учрайди. Жавоб бергач, саволларни солиштириб кўринг.' },
+  ].filter(option => option.count);
+  const selected = [...basics, ...extra].find(option => option.value === mode);
+  return `${homeLink}
+    <div class="subject-heading">
+      <span class="topic-icon">${icon(subject.id)}</span>
+      <div><h1 tabindex="-1">${subject.title}</h1>
+        <p class="intro">${subject.description}</p>
+      </div>
+    </div>
+    <form id="start-form">
+      <fieldset class="mode-field">
+        <legend>Машқ турини танланг</legend>
+        <div class="mode-options">${basics.map(modeOption).join('')}</div>
+        ${extra.length ? `<details class="other-modes" ${extra.includes(selected) ? 'open' : ''}>
+          <summary>Қўшимча машқлар</summary>
+          <div class="mode-options">${extra.map(modeOption).join('')}</div>
+        </details>` : ''}
+      </fieldset>
+      <section class="start-panel" aria-labelledby="selected-mode">
+        <h2 id="selected-mode">${selected.title}</h2>
+        <p class="study-note">${selected.note}</p>
+        ${keywordSwitch()}
+        <p class="test-info">Ўтиш учун ${selected.count} та саволдан ${Math.ceil(selected.count * .8)} тасига тўғри жавоб беринг. Вақт чекланмаган.</p>
+        <button type="submit" class="primary">Машқни бошлаш ${arrow}</button>
+      </section>
+    </form>${sourceNotes(subject)}`;
 }
 function questionNotes(question) {
   const notes = QUESTION_NOTES[question.id] || {};
@@ -216,7 +289,14 @@ function testScreen(session) {
   const score = scoreSession(session, QUESTION_MAP);
   const unknownCount = session.unknownIds?.length || 0;
   const reviewed = score.answered + unknownCount;
-  return `<div class="test-heading"><p class="eyebrow">${subject.title}</p><span>${modeFor(session)}</span></div>${keywordSwitch()}<div class="question-count"><span>Савол <strong>${number}</strong> / ${score.total}</span><span>${canMarkUnknown(session) ? `Кўриб чиқилди: ${reviewed} · Билмайман: ${unknownCount}` : `Жавоблар: ${score.answered}`}</span></div><progress max="${score.total}" value="${reviewed}" aria-label="Кўриб чиқилган саволлар"></progress>
+  return `<div class="test-heading">
+      <div><p class="eyebrow">${subject.title}</p><span>${modeFor(session)}</span></div>
+      ${keywordSwitch()}
+    </div>
+    <div class="question-count"><span>Савол <strong>${number}</strong> / ${score.total}</span>
+      <span>${canMarkUnknown(session) ? `Кўриб чиқилди: ${reviewed} · Билмайман: ${unknownCount}` : `Жавоблар: ${score.answered}`}</span>
+    </div>
+    <progress max="${score.total}" value="${reviewed}" aria-label="Кўриб чиқилган саволлар"></progress>
     <form id="answer-form"><fieldset><legend><h1 tabindex="-1" lang="en">${questionPrompt(question)}</h1></legend>${question.image ? `<img class="question-image" src="${escape(question.image)}" alt="${escape(question.imageAlt || 'Саволга оид расм')}">` : ''}<div class="answers">${getChoiceOrder(session, question).map((index, position) => {
       const correct = answered && index === question.answer;
       const incorrect = answered && index === answer && !correct;
@@ -271,14 +351,42 @@ function resultScreen() {
     : unknownLink ? `<p class="study-note">«Билмайман» деб белгиланган ${unknownIds.length} та саволни янги варақда машқ қилинг. Шу тўпламни хоҳлаганча қайта ечишингиз мумкин.</p>` : '';
   const ids = showAll ? session.ids : missed;
   return `<p class="eyebrow">${escape(sessionLabel(session))}</p><div class="result-top"><div><h1 tabindex="-1">${score.passed ? 'Тестдан ўтдингиз.' : 'Яна машқ қилинг.'}</h1><p class="result-description">Ўтиш учун ${score.required} та тўғри жавоб керак.${unknownIds.length ? ` ${unknownIds.length} та савол «Билмайман» деб белгиланган.` : ''}${score.unanswered > unknownIds.length ? ` ${score.unanswered - unknownIds.length} та саволга жавоб берилмаган.` : ''}</p></div><div class="score"><strong>${score.correct}<span> / ${score.total}</span></strong><p>${score.percent}% тўғри</p></div></div>${unknownNote}<div class="result-actions">${unknownLink}${retryLink}${resultActions(session)}<button class="secondary" data-action="home">Барча мавзулар</button></div>
-    <section class="review">${keywordSwitch()}<div class="review-header"><h2>${showAll ? 'Барча жавоблар' : `Хатоларни кўриб чиқиш (${missed.length})`}</h2><label class="show-all"><input type="checkbox" id="show-all" ${showAll ? 'checked' : ''}> Барчаси</label></div>${!ids.length ? '<p class="empty-review">Барча саволларга тўғри жавоб бердингиз.</p>' : ids.map(id => reviewQuestion(session, id)).join('')}</section>`;
+    <section class="review">
+      <div class="review-header">
+        <h2>${showAll ? 'Барча жавоблар' : `Хатолар (${missed.length})`}</h2>
+        <div class="review-options">
+          ${keywordSwitch()}
+          <label class="show-all"><input type="checkbox" id="show-all" ${showAll ? 'checked' : ''}> Барчаси</label>
+        </div>
+      </div>
+      ${!ids.length ? '<p class="empty-review">Барча саволларга тўғри жавоб бердингиз.</p>' : ids.map(id => reviewQuestion(session, id)).join('')}
+    </section>`;
+}
+function header(test) {
+  const navigation = test
+    ? `<button class="secondary" data-action="exit">${icon('save')} Сақлаш ва чиқиш</button>`
+    : `<nav aria-label="Асосий меню">
+        <a class="home-nav" href="#home" data-action="home" ${view === 'home' ? 'aria-current="page"' : ''}>${icon('home')} Бош саҳифа</a>
+        <a href="#history" data-action="history" ${view === 'history' ? 'aria-current="page"' : ''}>${icon('results')} Натижаларим</a>
+        <button data-action="help" aria-label="Ёрдам" aria-haspopup="dialog">${icon('help')} <span>Ёрдам</span></button>
+      </nav>`;
+  return `<header class="header">
+    <a class="site-title" href="#home" data-action="home"><img src="./assets/icon.svg" alt="" width="42" height="42">CDL <span>Машқ</span></a>
+    ${navigation}
+  </header>`;
 }
 function render() {
   const test = testSession();
   if ((view === 'test' || view === 'retry') && !test) view = 'home';
   const subject = view === 'subject' ? SUBJECT_MAP[subjectId] : test ? subjectFor(test) : view === 'result' ? subjectFor(resultFor(resultId) || {}) : null;
-  app.innerHTML = `<header class="header"><a class="site-title" href="#home" data-action="home"><span class="wordmark">CDL</span><span>Машқ</span></a>${test ? '<button class="text-button" data-action="exit">Сақлаш ва чиқиш</button>' : '<span class="header-location">Миссури</span>'}</header><main id="main" class="${test ? 'test-main' : view === 'result' ? 'result-main' : ''}" tabindex="-1"><p id="storage-warning" class="storage-warning" role="status" ${(saveFailed || retrySaveFailed) ? '' : 'hidden'}>Натижаларни сақлаб бўлмади. Тестни тугатгунча бу саҳифани ёпманг.</p>${test ? testScreen(test) : view === 'result' ? resultScreen() : view === 'subject' ? subjectScreen() : home()}</main><footer class="footer"><span>Миссури CDL машқлари</span>${subject ? `<a href="${subject.sourceUrl}" download>Асл ҳужжат</a>` : ''}</footer>`;
-  document.title = `${subject?.title || 'Миссури'} — CDL машқлари`;
+  const screen = test ? testScreen(test) : view === 'result' ? resultScreen() : view === 'subject' ? subjectScreen() : view === 'history' ? historyScreen() : home();
+  app.innerHTML = `${header(test)}
+    <main id="main" class="${test ? 'test' : view}-main" tabindex="-1">
+      <p id="storage-warning" class="storage-warning" role="status" ${(saveFailed || retrySaveFailed) ? '' : 'hidden'}>Натижаларни сақлаб бўлмади. Тестни тугатгунча бу саҳифани ёпманг.</p>
+      ${screen}
+    </main>
+    <footer class="footer"><span>Миссури CDL машқлари</span>${subject ? `<a href="${subject.sourceUrl}" download>Асл ҳужжат</a>` : ''}</footer>`;
+  document.title = `${view === 'history' ? 'Натижаларим' : subject?.title || 'Миссури'} — CDL машқлари`;
 }
 function start(setOptions = {}) {
   const subject = SUBJECT_MAP[subjectId];
@@ -362,6 +470,8 @@ document.addEventListener('click', event => {
   event.preventDefault();
   const session = testSession();
   switch (button.dataset.action) {
+    case 'help': showHelp(); break;
+    case 'history': navigate('history'); break;
     case 'home':
     case 'exit':
       if (retrySaveFailed && !failedRetryIds.size) persistRetry(retry);
@@ -411,7 +521,7 @@ document.addEventListener('click', event => {
       feedback.scrollIntoView({ block: 'nearest' });
       break;
     }
-    case 'skip': saveTest(skipQuestion(session)); render(); focusHeading(); announce('Савол ўтказиб юборилди. У тест охирида яна кўрсатилади.'); break;
+    case 'skip': saveTest(skipQuestion(session)); render(); window.scrollTo(0, 0); focusHeading(); announce('Савол ўтказиб юборилди. У тест охирида яна кўрсатилади.'); break;
     case 'finish': openDialog('Тестни якунлайсизми?', session.pending.length ? `Жавоб берилмаган ${session.pending.length} та савол нотўғри деб ҳисобланади.` : 'Барча жавоблар сақланган. Натижаларни кўришингиз мумкин.', 'finish-confirm', 'Якунлаш'); break;
     case 'finish-confirm': closeDialog(); finish(finishSession(session)); break;
     case 'start-confirm': {
@@ -459,7 +569,8 @@ function restoreRoute() {
   else if (hash.startsWith('subject/') && SUBJECT_MAP[hash.slice(8)]) {
     if (subjectId !== hash.slice(8)) mode = 'practice';
     subjectId = hash.slice(8); view = 'subject';
-  } else view = hash === 'test' && state.active ? 'test' : 'home';
+  } else if (hash === 'history') view = 'history';
+  else view = hash === 'test' && state.active ? 'test' : 'home';
   render();
 }
 window.addEventListener('popstate', restoreRoute);

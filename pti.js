@@ -125,6 +125,7 @@ function sourcePanel(section) {
 function cardView(card, again) {
   const { section, item, index } = card;
   const inReview = route.mode === 'review';
+  const stages = route.mode === 'learn' ? ['study', 'recall', 'compare'] : ['recall', 'compare'];
   const position = inReview ? again.indexOf(card) + 1 : index + 1;
   const total = inReview ? again.length : section.items.length;
   const previous = inReview ? again[position - 2] : byId.get(section.items[index - 1]?.id);
@@ -141,7 +142,8 @@ function cardView(card, again) {
         `<option value="${option.id}" ${option === item ? 'selected' : ''}>${i + 1}. ${escape(option.labelUz)}</option>`).join('')}</select></label>
       <span class="page-counter">${position} / ${total}</span></div>
     <div class="card-sheet" data-phase="${phase}">
-      <div class="card-stage">${phase === 'study' ? 'Овоз чиқариб ўқинг' : phase === 'recall' ? 'Инглизча ёддан айтинг' : 'Жавобингиз билан солиштиринг'}</div>
+      <div class="card-stage"><span>${stages.indexOf(phase) + 1} / ${stages.length}</span>
+        ${phase === 'study' ? 'Овоз чиқариб ўқинг' : phase === 'recall' ? 'Инглизча ёддан айтинг' : 'Жавобингиз билан солиштиринг'}</div>
       <dl class="phrases">
       ${phase !== 'recall' ? language('Инглизча', item.en, 'en', 'phrase-en') + language('Кириллча талаффузи', item.pron, 'en-Cyrl', 'phrase-pron') : ''}
       ${language('Ўзбекча маъноси', item.uz, 'uz-Cyrl', 'phrase-uz')}

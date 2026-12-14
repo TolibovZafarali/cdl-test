@@ -114,6 +114,19 @@ test('subdirectory deployments resolve offline assets relative to the worker sco
   assert.equal(worker.requests.length, 1);
 });
 
+test('homepage art, icons and all language subsets of the font are available offline', async () => {
+  const base = 'https://example.test/';
+  const files = ['assets/highway.webp', 'assets/ui.svg', 'assets/icon.svg',
+    ...['latin', 'cyrillic', 'cyrillic-ext'].map(subset => `assets/fonts/inter-${subset}-wght-normal.woff2`)];
+  const cached = new Map(files.map(file => [base + file, new Response(file)]));
+  const worker = workerHarness({ cached });
+  for (const file of files) {
+    const result = await worker.dispatch(base + file);
+    assert.equal(result.intercepted, true, file);
+    assert.equal(await result.response.text(), file);
+  }
+});
+
 test('all three Word sources, question banks, and interface translations remain available offline', async () => {
   const documentBytes = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 1, 2, 3]);
   const mime = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
@@ -162,8 +175,8 @@ test('a PDF viewer can fetch a byte range without replacing the full offline doc
 });
 
 test('activation removes obsolete application caches while preserving the current and unrelated caches', async () => {
-  const old = ['missouri-cdl-v1', 'cdl-pdf-practice-v2', ...Array.from({ length: 28 }, (_, index) => `cdl-document-practice-v${index + 3}`)];
-  const keep = ['cdl-document-practice-v31', 'unrelated-site-cache'];
+  const old = ['missouri-cdl-v1', 'cdl-pdf-practice-v2', ...Array.from({ length: 29 }, (_, index) => `cdl-document-practice-v${index + 3}`)];
+  const keep = ['cdl-document-practice-v32', 'unrelated-site-cache'];
   const worker = workerHarness({ cacheNames: [...old, ...keep] });
   await worker.activate();
   assert.deepEqual(worker.deleted, old);

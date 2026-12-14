@@ -9,7 +9,7 @@ import { escapeText, highlightKeyword } from '../keywords.js';
 import * as engine from '../engine.js';
 import * as storage from '../storage.js';
 
-const source = readFileSync(new URL('../app.js', import.meta.url), 'utf8').replace(/^import .*;\n/gm, '');
+const source = readFileSync(new URL('../app.js', import.meta.url), 'utf8').replace(/^import .*;\r?\n/gm, '');
 
 function memoryStorage() {
   const values = new Map();
