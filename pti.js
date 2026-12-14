@@ -15,6 +15,9 @@ const reviewUrl = card => '#review/' + card.item.id;
 const resumedCard = () => byId.get(progress.getPosition());
 let route;
 let phase;
+let slow = false;
+let repeat = false;
+let playback;
 
 function firstIn(section) {
   const item = section.items.find(item => progress.get(item.id) !== 'known') || section.items[0];
@@ -96,7 +99,55 @@ function nextUrl(card, mode, again) {
 }
 
 function language(label, text, lang, css) {
-  return `<div class="language-block ${css}"><dt>${label}</dt><dd lang="${lang}">${escape(text)}</dd></div>`;
+  return `<div class="language-block ${css}"><dt>${label}</dt><dd lang="${lang}">${escape(text)}</dd>
+    ${lang === 'en' ? `<dd class="listen-tools">
+      <button type="button" class="listen" data-action="listen">
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+          <path class="speaker" d="M3 9h4l5-4v14l-5-4H3zm13-1a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>
+          <rect class="stop" x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/>
+        </svg>
+        <span>Тинглаш</span>
+      </button>
+      <label><input id="slow" type="checkbox" ${slow ? 'checked' : ''}> Секин</label>
+      <label><input id="repeat" type="checkbox" ${repeat ? 'checked' : ''}> Такрорлаш</label>
+      <span class="listen-error" role="status"></span>
+    </dd>` : ''}
+  </div>`;
+}
+
+function stopPlayback() {
+  if (!playback) return;
+  const { audio, button } = playback;
+  playback = null;
+  audio.pause();
+  button.classList.remove('playing');
+  button.querySelector('span').textContent = 'Тинглаш';
+}
+
+function playEnglish(button) {
+  if (playback) {
+    stopPlayback();
+    return;
+  }
+  if (!route.card || phase === 'recall') return;
+  const message = guide.querySelector('.listen-error');
+  message.textContent = '';
+  const audio = new Audio(`./assets/pti-en/${route.card.item.id}.mp3`);
+  playback = { audio, button };
+  audio.loop = repeat;
+  audio.playbackRate = slow ? 0.8 : 1;
+  button.classList.add('playing');
+  button.querySelector('span').textContent = 'Тўхтатиш';
+  const failed = () => {
+    if (playback?.audio !== audio) return;
+    stopPlayback();
+    message.textContent = 'Овозни эшитиб бўлмади. Қайта уриниб кўринг.';
+  };
+  audio.onended = () => {
+    if (playback?.audio === audio) stopPlayback();
+  };
+  audio.onerror = failed;
+  audio.play().catch(failed);
 }
 
 function actionButtons() {
@@ -143,7 +194,7 @@ function cardView(card, again) {
       <span class="page-counter">${position} / ${total}</span></div>
     <div class="card-sheet" data-phase="${phase}">
       <div class="card-stage"><span>${stages.indexOf(phase) + 1} / ${stages.length}</span>
-        ${phase === 'study' ? 'Овоз чиқариб ўқинг' : phase === 'recall' ? 'Инглизча ёддан айтинг' : 'Жавобингиз билан солиштиринг'}</div>
+        ${phase === 'study' ? 'Тингланг ва овоз чиқариб ўқинг' : phase === 'recall' ? 'Инглизча ёддан айтинг' : 'Жавобингиз билан солиштиринг'}</div>
       <dl class="phrases">
       ${phase !== 'recall' ? language('Инглизча', item.en, 'en', 'phrase-en') + language('Кириллча талаффузи', item.pron, 'en-Cyrl', 'phrase-pron') : ''}
       ${language('Ўзбекча маъноси', item.uz, 'uz-Cyrl', 'phrase-uz')}
@@ -188,6 +239,7 @@ function finishView(statuses, again) {
 }
 
 function render() {
+  stopPlayback();
   const statuses = new Map(cards.map(card => [card.item.id, progress.get(card.item.id)]));
   const again = cards.filter(card => statuses.get(card.item.id) === 'again');
   if (route.mode === 'review' && !again.includes(route.card)) {
@@ -209,7 +261,9 @@ function render() {
 guide.addEventListener('click', event => {
   const button = event.target.closest('button');
   if (!button) return;
-  if (button.dataset.action === 'reset') {
+  if (button.dataset.action === 'listen') {
+    playEnglish(button);
+  } else if (button.dataset.action === 'reset') {
     if (window.confirm('PTI машқларидаги белгиларни тозалаб, биринчи иборадан бошлайсизми?')) {
       progress.reset();
       location.hash = learnUrl(cards[0]);
@@ -231,12 +285,21 @@ guide.addEventListener('click', event => {
 });
 
 guide.addEventListener('change', event => {
+  if (event.target.id === 'slow') {
+    slow = event.target.checked;
+    if (playback) playback.audio.playbackRate = slow ? 0.8 : 1;
+  }
+  if (event.target.id === 'repeat') {
+    repeat = event.target.checked;
+    if (playback) playback.audio.loop = repeat;
+  }
   if (event.target.id !== 'jump') return;
   const card = byId.get(event.target.value);
   if (card) location.hash = route.mode === 'review' ? reviewUrl(card) : learnUrl(card, route.mode);
 });
 
 window.addEventListener('hashchange', () => openRoute());
+window.addEventListener('pagehide', stopPlayback);
 window.addEventListener('storage', event => {
   if (event.key === null || (event.key.startsWith('cdl-pti-') && !event.key.endsWith('/position'))) render();
 });

@@ -54,10 +54,10 @@ function workerHarness({ workerUrl = 'https://example.test/sw.js', cached = new 
       listeners.get('activate')({ waitUntil(promise) { lifetimes.push(promise); } });
       await Promise.all(lifetimes);
     },
-    async dispatch(url, method = 'GET') {
+    async dispatch(url, method = 'GET', headers = {}) {
       let responsePromise;
       const lifetimes = [];
-      const request = { url, method };
+      const request = { url, method, headers: new Headers(headers) };
       listeners.get('fetch')({
         request,
         respondWith(promise) { responsePromise = Promise.resolve(promise); },
@@ -163,6 +163,24 @@ test('the skills guide, study sections and original PDF are available offline un
   }
 });
 
+test('PTI playback supplies full and partial audio offline without truncating the cached clip', async () => {
+  const base = 'https://example.test/training/';
+  const url = base + 'assets/pti-en/abs-lamps.mp3';
+  const cached = new Map([[url, new Response('0123456789')]]);
+  const worker = workerHarness({ workerUrl: base + 'sw.js', cached });
+  for (const [range, body] of [['0-1', '01'], ['4-7', '4567'], ['7-', '789'], ['8-20', '89']]) {
+    const { response } = await worker.dispatch(url, 'GET', { Range: 'bytes=' + range });
+    assert.equal(response.status, 206);
+    assert.equal(response.headers.get('Content-Range'), `bytes ${body.at(0)}-${body.at(-1)}/10`);
+    assert.equal(response.headers.get('Content-Type'), 'audio/mpeg');
+    assert.equal(await response.text(), body);
+  }
+  const invalid = await worker.dispatch(url, 'GET', { Range: 'bytes=10-' });
+  assert.equal(invalid.response.status, 416);
+  assert.equal(await (await worker.dispatch(url)).response.text(), '0123456789');
+  assert.deepEqual(worker.requests, []);
+});
+
 test('a PDF viewer can fetch a byte range without replacing the full offline document', async () => {
   const url = 'https://example.test/source/pti.pdf';
   const cached = new Map([[url, new Response('Full PDF')]]);
@@ -175,8 +193,8 @@ test('a PDF viewer can fetch a byte range without replacing the full offline doc
 });
 
 test('activation removes obsolete application caches while preserving the current and unrelated caches', async () => {
-  const old = ['missouri-cdl-v1', 'cdl-pdf-practice-v2', ...Array.from({ length: 29 }, (_, index) => `cdl-document-practice-v${index + 3}`)];
-  const keep = ['cdl-document-practice-v32', 'unrelated-site-cache'];
+  const old = ['missouri-cdl-v1', 'cdl-pdf-practice-v2', ...Array.from({ length: 30 }, (_, index) => `cdl-document-practice-v${index + 3}`)];
+  const keep = ['cdl-document-practice-v33', 'unrelated-site-cache'];
   const worker = workerHarness({ cacheNames: [...old, ...keep] });
   await worker.activate();
   assert.deepEqual(worker.deleted, old);

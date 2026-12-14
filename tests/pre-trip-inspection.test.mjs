@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
 import { INSPECTION_SECTIONS } from '../data/pre-trip-inspection.js';
 import { QUESTION_MAP, SUBJECT_MAP } from '../data/index.js';
 
@@ -44,4 +45,20 @@ test('each speaking card has a Cyrillic reading without untranslated Latin label
   for (const item of INSPECTION_SECTIONS.flatMap(section => section.items)) {
     assert.doesNotMatch(item.pron, /[a-z]/i, item.id);
   }
+});
+
+test('every inspection card has a matching English transcript and MP3', () => {
+  const folder = new URL('../assets/pti-en/', import.meta.url);
+  const phrases = JSON.parse(readFileSync(new URL('phrases.json', folder), 'utf8'));
+  const ids = INSPECTION_SECTIONS.flatMap(section => section.items.map(item => item.id));
+  assert.deepEqual(Object.keys(phrases).sort(), [...ids].sort());
+  assert.deepEqual(readdirSync(folder).filter(file => file.endsWith('.mp3')).sort(), ids.map(id => id + '.mp3').sort());
+  for (const id of ids) {
+    assert.match(phrases[id], /[a-z]/i, id);
+    assert.doesNotMatch(phrases[id], /\p{Script=Cyrillic}/u, id);
+    const clip = readFileSync(new URL(id + '.mp3', folder));
+    assert.ok(clip.length > 1000 && (clip.readUInt16BE() & 0xffe0) === 0xffe0, id);
+  }
+  assert.match(phrases['abs-lamps'], /A B S/);
+  assert.equal(phrases['applied-leakage'].match(/no more than four P S I/gi).length, 2);
 });

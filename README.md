@@ -38,6 +38,10 @@ npx vercel deploy --prod --scope zafaralis-projects-aa838686
 
 Open **Амалий имтиҳон → Сафар олдидан кўрик** on the home screen. The path follows the supplied six-page handout across 13 lessons and 69 speaking cards. Study an English phrase with its Cyrillic pronunciation and Uzbek meaning, then try saying it from memory. Reveal the text and mark a phrase as remembered or add it to your review list. Each lesson also has an oral run-through. The app remembers your place and ratings on this device.
 
+Press **Тинглаш** to hear the English phrase and **Тўхтатиш** to stop it. **Секин** slows the voice to 80% speed. **Такрорлаш** repeats the phrase until you stop it or change cards. Playback stops during recall and becomes available again after you reveal the English answer.
+
+Each MP3 in `assets/pti-en/` uses its card ID as the filename. The app caches the clips for offline playback. They were synthesized locally in US English with Kokoro (af_heart). The English transcripts in `phrases.json` spell out numbers and abbreviations for pronunciation. When a phrase changes, update its transcript and recording together, then bump the service worker cache version.
+
 The cards use the English on pages 1–2, phonetic English on pages 3–4 and Uzbek on pages 5–6. The Uzbek text is displayed in Cyrillic. Where a sheet has an extra line, the accompanying translation or pronunciation is supplied for practice. All six original pages are available from the guide, including offline.
 
 ## Question sets
